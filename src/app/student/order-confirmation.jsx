@@ -38,7 +38,8 @@ export default function OrderConfirmationScreen() {
           <Text style={styles.subtitle}>Your order has been received.</Text>
           <View style={styles.rule} />
           <Text style={styles.section}>PURCHASED ITEMS</Text>
-          {(order?.items || []).map((item, index) => (
+          {(order?.items || []).length ? (
+            order.items.map((item, index) => (
             <View key={`${item.name}-${index}`} style={styles.item}>
               <Text style={styles.itemName}>
                 {item.name}
@@ -48,7 +49,13 @@ export default function OrderConfirmationScreen() {
                 {money(item.price * item.quantity)}
               </Text>
             </View>
-          ))}
+            ))
+          ) : (
+            <View style={styles.item}>
+              <Text style={styles.itemName}>{order?.item || "Order details unavailable"}</Text>
+              <Text style={styles.itemPrice}>{money(total)}</Text>
+            </View>
+          )}
           <View style={styles.row}>
             <Text style={styles.label}>Total</Text>
             <Text style={styles.value}>{money(total)}</Text>
@@ -83,7 +90,7 @@ export default function OrderConfirmationScreen() {
           </View>
           <Text style={styles.barcodeText}>{orderId}</Text>
           <Text style={styles.screenshot}>
-            Please screenshot this receipt as proof of purchase.
+            You can reopen this receipt anytime from Transactions.
           </Text>
           <TouchableOpacity
             style={styles.primary}

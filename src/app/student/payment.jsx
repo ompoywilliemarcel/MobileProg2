@@ -13,9 +13,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import DarkRadialBackground from "../../components/DarkRadialBackground";
 import {
   deductOrderStock,
+  loadSavedOrders,
   money,
   productAmount,
   recordActivity,
+  saveOrders,
   store,
 } from "../../data/demoStore";
 
@@ -41,6 +43,7 @@ export default function OrderDetailsScreen() {
         "Order unavailable",
         "Please return to checkout and try again.",
       );
+    await loadSavedOrders();
     try {
       deductOrderStock(items);
     } catch (error) {
@@ -76,6 +79,7 @@ export default function OrderDetailsScreen() {
       }),
     };
     store.orders.unshift(order);
+    await saveOrders();
     await recordActivity(
       "Order Activity",
       name,

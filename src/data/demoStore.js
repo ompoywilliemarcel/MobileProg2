@@ -5,6 +5,7 @@ const CREATED_ACCOUNTS_KEY = "ustp-wear.created-accounts";
 const ADMIN_DATA_KEY = "ustp-wear.admin-data";
 const PASSWORD_OVERRIDES_KEY = "ustp-wear.password-overrides";
 const PRODUCT_INVENTORY_KEY = "ustp-wear.product-inventory";
+const ORDERS_KEY = "ustp-wear.orders";
 let accountsHydrated = false;
 let hydrationPromise;
 let createdAccounts = [];
@@ -307,6 +308,37 @@ export const store = {
     },
   ],
   reservations: [],
+};
+
+let ordersHydrated = false;
+let ordersHydrationPromise;
+
+export const loadSavedOrders = async () => {
+  if (ordersHydrated) return;
+  if (!ordersHydrationPromise) {
+    ordersHydrationPromise = (async () => {
+      const savedOrders = await AsyncStorage.getItem(ORDERS_KEY);
+      if (savedOrders) {
+        const parsedOrders = JSON.parse(savedOrders);
+        if (Array.isArray(parsedOrders)) {
+          const existingIds = new Set(store.orders.map((order) => order.id));
+          const restoredOrders = parsedOrders.filter(
+            (order) => order?.id && !existingIds.has(order.id),
+          );
+          store.orders.push(...restoredOrders);
+        }
+      }
+      ordersHydrated = true;
+    })().catch((error) => {
+      ordersHydrationPromise = undefined;
+      throw error;
+    });
+  }
+  await ordersHydrationPromise;
+};
+
+export const saveOrders = async () => {
+  await AsyncStorage.setItem(ORDERS_KEY, JSON.stringify(store.orders));
 };
 
 export const saveProductInventory = async () => {

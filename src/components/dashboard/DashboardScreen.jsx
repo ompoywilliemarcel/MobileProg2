@@ -24,7 +24,9 @@ import {
   productAmount,
   recordActivity,
   getStockStatus,
+  loadSavedOrders,
   saveProductInventory,
+  saveOrders,
   store,
 } from "../../data/demoStore";
 
@@ -45,6 +47,13 @@ const labelFor = {
   user: "STORE WORKSPACE",
   admin: "ADMIN CONSOLE",
 };
+const orderStatusOptions = [
+  "Received",
+  "Preparing",
+  "Ready for pickup",
+  "Completed",
+  "Cancelled",
+];
 
 function Action({ title, onPress, secondary = false }) {
   return (
@@ -106,6 +115,8 @@ export default function DashboardScreen({
     fixedStudentId || routeStudentId || store.currentStudentId || "";
   const [name, setName] = useState(initialName);
   const [profileVisible, setProfileVisible] = useState(false);
+  const [statusOrder, setStatusOrder] = useState(null);
+  const [customStatusDraft, setCustomStatusDraft] = useState("");
   const [profileNameDraft, setProfileNameDraft] = useState(initialName);
   const [profileAddress, setProfileAddress] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
@@ -137,6 +148,9 @@ export default function DashboardScreen({
     useCallback(() => {
       setRefresh((value) => value + 1);
       refreshAdminData();
+      loadSavedOrders()
+        .then(() => setRefresh((value) => value + 1))
+        .catch(() => {});
     }, [refreshAdminData]),
   );
   const [payment, setPayment] = useState("GCash");
@@ -432,6 +446,7 @@ export default function DashboardScreen({
       }),
     };
     orders.unshift(order);
+    await saveOrders();
     await recordActivity(
       "Order Activity",
       name,
@@ -483,15 +498,24 @@ export default function DashboardScreen({
     );
     bump();
   };
-  const cycleOrder = (order) => {
-    if (order.status === "Completed") return;
-    const states = ["Received", "Preparing", "Ready for pickup", "Completed"];
-    const statusIndex = states.indexOf(order.status);
-    order.status =
-      states[
-        statusIndex < 0 ? 0 : Math.min(statusIndex + 1, states.length - 1)
-      ];
+  const openStatusPicker = (order) => {
+    setStatusOrder(order);
+    setCustomStatusDraft("");
+  };
+  const updateOrderStatus = async (order, status) => {
+    const nextStatus = String(status).trim();
+    if (!nextStatus) return;
+    const previousStatus = order.status;
+    order.status = nextStatus;
+    setStatusOrder(null);
     bump();
+    try {
+      await saveOrders();
+    } catch {
+      order.status = previousStatus;
+      bump();
+      Alert.alert("Status not saved", "Please try updating the order again.");
+    }
   };
   const openCart = () => {
     store.cartNotificationCount = 0;
@@ -517,9 +541,22 @@ export default function DashboardScreen({
     setCart(nextCart);
   };
   const signOut = () => {
-    clearAuthenticatedAccount();
-    store.currentStudentId = null;
-    router.replace("/");
+    Alert.alert(
+      "Log out?",
+      "Are you sure you want to log out of your account?",
+      [
+        { text: "Stay", style: "cancel" },
+        {
+          text: "Log out",
+          style: "destructive",
+          onPress: () => {
+            clearAuthenticatedAccount();
+            store.currentStudentId = null;
+            router.replace("/");
+          },
+        },
+      ],
+    );
   };
   const toggleStoreStatus = () => {
     store.isOnline = !store.isOnline;
@@ -1159,12 +1196,19 @@ export default function DashboardScreen({
           onPress={() =>
             role === "customer"
               ? Alert.alert("Order status", `${o.id}: ${o.status}`)
-              : cycleOrder(o)
+              : openStatusPicker(o)
           }
-          disabled={role !== "customer" && o.status === "Completed"}
           style={styles.status}
+          accessibilityRole="button"
+          accessibilityLabel={
+            role === "customer"
+              ? `Order status ${o.status}`
+              : `Change status for order ${o.id}, currently ${o.status}`
+          }
         >
-          <Text style={styles.statusText}>{o.status}</Text>
+          <Text style={styles.statusText}>
+            {role === "customer" ? o.status : `${o.status}  ·  Edit`}
+          </Text>
         </TouchableOpacity>
       </Panel>
     ));
@@ -1269,11 +1313,16 @@ export default function DashboardScreen({
         Sales are calculated from demo orders in this session.
       </Text>
       {reportOrders.slice(0, 6).map((o) => (
-        <Panel key={o.id} style={styles.rowPanel}>
-          <Text style={styles.orderItem}>
-            {o.date} | {o.item}
-          </Text>
-          <Text style={styles.orderId}>{money(o.total)}</Text>
+        <Panel key={o.id} style={[styles.rowPanel, styles.reportActivityRow]}>
+          <View style={styles.reportActivityCopy}>
+            <Text style={styles.reportActivityDate}>
+              {o.date} · {o.id}
+            </Text>
+            <Text style={styles.reportActivityItem} numberOfLines={2}>
+              {o.item}
+            </Text>
+          </View>
+          <Text style={styles.reportActivityAmount}>{money(o.total)}</Text>
         </Panel>
       ))}
       {reportOrders.length === 0 && (
@@ -1544,7 +1593,7 @@ export default function DashboardScreen({
             <Panel>
               <Heading
                 title="Latest orders"
-                detail="Tap a status to advance it"
+                detail="Tap an order status to change it"
               />
               {renderOrders().slice(0, 3)}
             </Panel>
@@ -1836,7 +1885,7 @@ export default function DashboardScreen({
         {(role === "customer"
           ? [
               { label: "Shop", icon: "\u2302" },
-              { label: "Orders", icon: "\u25A4" },
+              { label: "Transactions", icon: "\u25A4" },
               { label: "Cart", icon: "\u25B1", badge: cart.length },
             ]
           : tabsFor[role].map((label) => ({
@@ -1853,7 +1902,15 @@ export default function DashboardScreen({
         ).map((item) => {
           const active = item.label === tab;
           const onPress =
-            item.label === "Cart" ? openCart : () => setTab(item.label);
+            item.label === "Cart"
+              ? openCart
+              : item.label === "Transactions"
+                ? () =>
+                    router.push({
+                      pathname: "/student/transactions",
+                      params: { name },
+                    })
+                : () => setTab(item.label);
           return (
             <TouchableOpacity
               key={item.label}
@@ -1889,6 +1946,70 @@ export default function DashboardScreen({
           );
         })}
       </View>
+      {role !== "customer" && (
+        <Modal
+          transparent
+          visible={Boolean(statusOrder)}
+          animationType="fade"
+          onRequestClose={() => setStatusOrder(null)}
+        >
+          <View style={styles.statusModalBackdrop}>
+            <View style={styles.statusModalCard}>
+              <View style={styles.statusModalHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.statusModalTitle}>Change order status</Text>
+                  <Text style={styles.statusModalSubtitle}>
+                    {statusOrder?.id} · Current: {statusOrder?.status}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setStatusOrder(null)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close status picker"
+                >
+                  <Text style={styles.statusModalClose}>×</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.statusModalLabel}>CHOOSE A STATUS</Text>
+              {orderStatusOptions.map((status) => (
+                <TouchableOpacity
+                  key={status}
+                  style={[
+                    styles.statusOption,
+                    statusOrder?.status === status && styles.statusOptionActive,
+                  ]}
+                  onPress={() => updateOrderStatus(statusOrder, status)}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.statusOptionText}>{status}</Text>
+                  <Text style={styles.statusOptionArrow}>›</Text>
+                </TouchableOpacity>
+              ))}
+              <Text style={styles.statusModalLabel}>OR ENTER A CUSTOM STATUS</Text>
+              <TextInput
+                value={customStatusDraft}
+                onChangeText={setCustomStatusDraft}
+                placeholder="For example: Waiting for restock"
+                placeholderTextColor="#8995A2"
+                style={styles.statusCustomInput}
+                maxLength={32}
+                returnKeyType="done"
+              />
+              <TouchableOpacity
+                style={[
+                  styles.statusCustomButton,
+                  !customStatusDraft.trim() && styles.statusCustomButtonDisabled,
+                ]}
+                disabled={!customStatusDraft.trim()}
+                onPress={() => updateOrderStatus(statusOrder, customStatusDraft)}
+                accessibilityRole="button"
+              >
+                <Text style={styles.statusCustomButtonText}>Save custom status</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      )}
       {role === "customer" && (
         <Modal
           transparent
@@ -2591,6 +2712,27 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 13,
   },
+  reportActivityRow: { alignItems: "flex-start" },
+  reportActivityCopy: { flex: 1, minWidth: 0 },
+  reportActivityDate: {
+    color: "#69798A",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  reportActivityItem: {
+    color: "#0B1F33",
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 18,
+    marginTop: 4,
+  },
+  reportActivityAmount: {
+    color: "#9A741E",
+    fontSize: 12,
+    fontWeight: "800",
+    flexShrink: 0,
+    marginTop: 1,
+  },
   orderId: { color: "#9A741E", fontSize: 12, fontWeight: "800" },
   orderItem: {
     color: "#0B1F33",
@@ -2603,7 +2745,7 @@ const styles = StyleSheet.create({
     borderRadius: 99,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    maxWidth: 120,
+    maxWidth: 150,
   },
   statusText: {
     color: "#80651F",
@@ -2611,6 +2753,78 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textAlign: "center",
   },
+  statusModalBackdrop: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 20,
+    backgroundColor: "rgba(10,24,38,0.58)",
+  },
+  statusModalCard: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "#E7E2D6",
+  },
+  statusModalHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  statusModalTitle: { color: "#173B5B", fontSize: 19, fontWeight: "900" },
+  statusModalSubtitle: { color: "#69798A", fontSize: 12, marginTop: 4 },
+  statusModalClose: {
+    color: "#173B5B",
+    fontSize: 26,
+    lineHeight: 28,
+    paddingHorizontal: 4,
+  },
+  statusModalLabel: {
+    color: "#69798A",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.9,
+    marginTop: 8,
+    marginBottom: 7,
+  },
+  statusOption: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F7F6F2",
+    borderColor: "#E7E2D6",
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginBottom: 7,
+  },
+  statusOptionActive: { backgroundColor: "#F8F3E5", borderColor: "#D9B45B" },
+  statusOptionText: { color: "#0B1F33", fontSize: 13, fontWeight: "700" },
+  statusOptionArrow: { color: "#80651F", fontSize: 20, fontWeight: "800" },
+  statusCustomInput: {
+    minHeight: 44,
+    borderColor: "#DCE2E7",
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    color: "#0B1F33",
+    fontSize: 13,
+    backgroundColor: "#FFFFFF",
+  },
+  statusCustomButton: {
+    alignItems: "center",
+    backgroundColor: "#D9B45B",
+    borderRadius: 10,
+    paddingVertical: 12,
+    marginTop: 9,
+  },
+  statusCustomButtonDisabled: { opacity: 0.5 },
+  statusCustomButtonText: { color: "#0B1F33", fontSize: 12, fontWeight: "900" },
   quickActions: { flexDirection: "row", gap: 10, marginBottom: 12 },
   action: {
     alignItems: "center",
