@@ -6,7 +6,7 @@ export const products = [
     price: "\u20B1799",
     description: "Stay comfortable and ready to move with the official PATHFIT Uniform. Designed for physical activities and exercise, it provides a practical and comfortable fit that allows students to perform their best while representing USTP with pride.",
     color: "#000032",
-    image: require("../../assets/products/pathfit.jpg")
+    image: require("../../assets/products/pathfit-clean.png")
   },
   {
     id: 2,

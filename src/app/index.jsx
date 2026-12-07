@@ -55,16 +55,14 @@ export default function HomeScreen() {
             Wear your pride, love what you represent.
           </Text>
           <Text style={styles.heroSubtitle}>
-            Apparel & accessories made for our school family.
+            Apparel & accessories made for trailblazers.
           </Text>
         </View>
 
         <View style={styles.sectionHeading}>
           <View>
-            <Text style={styles.sectionTitle}>The merch drop</Text>
-            <Text style={styles.sectionSubtitle}>
-              Fresh favorites, made to wear
-            </Text>
+            <Text style={styles.sectionTitle}>Products</Text>
+            <Text style={styles.sectionSubtitle}>USTP merch items</Text>
           </View>
           <Text style={styles.itemCount}>{products.length} items</Text>
         </View>

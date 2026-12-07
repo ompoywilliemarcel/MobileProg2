@@ -48,6 +48,16 @@ export default function CartScreen() {
     );
   };
   const remove = (index) => save(cart.filter((_, i) => i !== index));
+  const sizesFor = (item) => {
+    const hasSizes = item.hasSizes ?? (!/accessor/i.test(item.category || "") && !/lanyard/i.test(item.name));
+    return hasSizes ? (item.sizes || ["S", "M", "L", "XL"]) : [];
+  };
+  const updateSize = (index, size) => {
+    const item = cart[index];
+    if ((item.quantity || 1) > getProductStock(item, size))
+      return Alert.alert("Stock limit", `Only ${getProductStock(item, size)} available for ${item.name}, size ${size}.`);
+    save(cart.map((entry, i) => i === index ? { ...entry, size } : entry));
+  };
   const goBack = () =>
     router.replace({ pathname: "/student/dashboard", params: { name } });
 
@@ -77,6 +87,15 @@ export default function CartScreen() {
                   {item.price}
                   {item.size ? `  ·  Size ${item.size}` : ""}
                 </Text>
+                {sizesFor(item).length > 0 && (
+                  <View style={styles.sizeOptions}>
+                    {sizesFor(item).map((size) => (
+                      <TouchableOpacity key={size} onPress={() => updateSize(index, size)} style={[styles.sizeOption, item.size === size && styles.sizeOptionSelected]} accessibilityRole="button" accessibilityState={{ selected: item.size === size }}>
+                        <Text style={[styles.sizeOptionText, item.size === size && styles.sizeOptionTextSelected]}>{size}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
                 <View style={styles.actions}>
                   <View style={styles.quantity}>
                     <TouchableOpacity
@@ -175,6 +194,11 @@ const styles = StyleSheet.create({
   info: { flex: 1, justifyContent: "center" },
   itemName: { color: "#0B1F33", fontSize: 14, fontWeight: "800" },
   price: { color: "#9A741E", fontSize: 13, fontWeight: "800", marginTop: 5 },
+  sizeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 9 },
+  sizeOption: { minWidth: 34, height: 32, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D8D2C5", borderRadius: 8 },
+  sizeOptionSelected: { backgroundColor: "#173B5B", borderColor: "#173B5B" },
+  sizeOptionText: { color: "#0B1F33", fontSize: 11, fontWeight: "800" },
+  sizeOptionTextSelected: { color: "#FFFFFF" },
   actions: {
     flexDirection: "row",
     alignItems: "center",

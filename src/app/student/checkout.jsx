@@ -132,6 +132,18 @@ export default function CheckoutScreen() {
     setItems(next);
     if (!directProduct) store.cart = next;
   };
+  const sizesFor = (item) => {
+    const hasSizes = item.hasSizes ?? (!/accessor/i.test(item.category || "") && !/lanyard/i.test(item.name));
+    return hasSizes ? (item.sizes || ["S", "M", "L", "XL"]) : [];
+  };
+  const changeSize = (index, size) => {
+    const item = items[index];
+    if ((item.quantity || 1) > getProductStock(item, size))
+      return Alert.alert("Stock limit", `Only ${getProductStock(item, size)} available for ${item.name}, size ${size}.`);
+    const next = items.map((entry, itemIndex) => itemIndex === index ? { ...entry, size } : entry);
+    setItems(next);
+    if (!directProduct) store.cart = next;
+  };
   const reviewOrder = () => {
     if (!items.length)
       return router.replace({ pathname: "/student/cart", params: { name } });
@@ -190,6 +202,15 @@ export default function CheckoutScreen() {
                   {item.size ? `Size ${item.size} · ` : ""}Qty{" "}
                   {item.quantity || 1}
                 </Text>
+                {sizesFor(item).length > 0 && (
+                  <View style={styles.sizeOptions}>
+                    {sizesFor(item).map((size) => (
+                      <TouchableOpacity key={size} onPress={() => changeSize(index, size)} style={[styles.sizeOption, item.size === size && styles.sizeOptionSelected]} accessibilityRole="button" accessibilityState={{ selected: item.size === size }}>
+                        <Text style={[styles.sizeOptionText, item.size === size && styles.sizeOptionTextSelected]}>{size}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
                 <View style={styles.quantity}>
                   <TouchableOpacity
                     onPress={() => changeQuantity(index, -1)}
@@ -474,6 +495,11 @@ const styles = StyleSheet.create({
   itemName: { color: "#0B1F33", fontWeight: "800", fontSize: 13 },
   itemPrice: { color: "#80651F", fontWeight: "800" },
   muted: { color: "#69798A", fontSize: 12, lineHeight: 18, marginTop: 4 },
+  sizeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
+  sizeOption: { minWidth: 34, height: 30, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D8D2C5", borderRadius: 8 },
+  sizeOptionSelected: { backgroundColor: "#173B5B", borderColor: "#173B5B" },
+  sizeOptionText: { color: "#0B1F33", fontSize: 11, fontWeight: "800" },
+  sizeOptionTextSelected: { color: "#FFFFFF" },
   quantity: {
     flexDirection: "row",
     alignItems: "center",

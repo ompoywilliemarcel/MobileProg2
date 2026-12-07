@@ -129,6 +129,8 @@ export default function DashboardScreen({
   const [shopCategory, setShopCategory] = useState("All");
   const [refresh, setRefresh] = useState(0);
   const [cart, setCart] = useState(store.cart);
+  const [cartProduct, setCartProduct] = useState(null);
+  const [cartProductSize, setCartProductSize] = useState("");
   const [registeredAccounts, setRegisteredAccounts] = useState([]);
   const [activityLogs, setActivityLogs] = useState([]);
   const refreshAdminData = useCallback(async () => {
@@ -521,11 +523,19 @@ export default function DashboardScreen({
     store.cartNotificationCount = 0;
     router.push({ pathname: "/student/cart", params: { name } });
   };
-  const addCustomerProductToCart = (product) => {
+  const getCustomerProductSizes = (product) => {
     const isAccessory = /accessor/i.test(product.category || "");
     const hasSizes =
       product.hasSizes ?? (!isAccessory && !/lanyard/i.test(product.name));
-    const size = hasSizes ? (product.sizes || ["S", "M", "L", "XL"])[0] : null;
+    return hasSizes ? (product.sizes || ["S", "M", "L", "XL"]) : [];
+  };
+  const openCustomerProduct = (product) => {
+    const sizes = getCustomerProductSizes(product);
+    setCartProduct(product);
+    setCartProductSize(sizes[0] || "");
+  };
+  const addCustomerProductToCart = (product, selectedSize = "") => {
+    const size = selectedSize || null;
     const existingItem = store.cart.find(
       (item) => item.id === product.id && item.size === size,
     );
@@ -821,11 +831,6 @@ export default function DashboardScreen({
                       styles.studentProductInfoCompact,
                   ]}
                 >
-                  {role === "customer" && (
-                    <View style={styles.studentMerchTag}>
-                      <Text style={styles.studentMerchTagText}>MERCH DROP</Text>
-                    </View>
-                  )}
                   {editable && editingProductId === p.id ? (
                     <>
                       <Text style={styles.fieldLabel}>Product picture</Text>
@@ -1120,7 +1125,7 @@ export default function DashboardScreen({
                         accessibilityLabel={`Add ${p.name} to cart`}
                         onPress={(event) => {
                           event.stopPropagation?.();
-                          addCustomerProductToCart(p);
+                          openCustomerProduct(p);
                         }}
                       >
                         <Text style={styles.studentAddToCartText}>
@@ -1165,6 +1170,16 @@ export default function DashboardScreen({
                     />
                   ) : null}
                 </View>
+                {role === "customer" && (
+                  <View
+                    pointerEvents="none"
+                    accessible={false}
+                    style={[
+                      styles.studentImageBarMask,
+                      compactShop && styles.studentImageBarMaskCompact,
+                    ]}
+                  />
+                )}
               </View>
             </Panel>
           ))}
@@ -1530,6 +1545,7 @@ export default function DashboardScreen({
             <TouchableOpacity
               onPress={() => setTab("Shop")}
               style={styles.studentHeroButton}
+              activeOpacity={1}
             >
               <Text style={styles.studentHeroButtonText}>
                 Explore the collection
@@ -1946,6 +1962,30 @@ export default function DashboardScreen({
           );
         })}
       </View>
+      {role === "customer" && (
+        <Modal transparent visible={Boolean(cartProduct)} animationType="slide" onRequestClose={() => setCartProduct(null)}>
+          <View style={styles.productModalBackdrop}>
+            <View style={styles.productModalCard}>
+              <View style={styles.productModalHeader}>
+                <Text style={styles.productModalTitle}>Product details</Text>
+                <TouchableOpacity onPress={() => setCartProduct(null)} accessibilityRole="button" accessibilityLabel="Close product details"><Text style={styles.productModalClose}>×</Text></TouchableOpacity>
+              </View>
+              {cartProduct && <>
+                <Image source={imageSource(cartProduct.image)} resizeMode="contain" style={styles.productModalImage} />
+                <Text style={styles.productModalCategory}>{cartProduct.category || "Campus merch"}</Text>
+                <Text style={styles.productModalName}>{cartProduct.name}</Text>
+                <Text style={styles.productModalPrice}>{cartProduct.price}</Text>
+                <Text style={styles.productModalDescription}>{cartProduct.description || "Made for everyday comfort and school spirit."}</Text>
+                {getCustomerProductSizes(cartProduct).length ? <>
+                  <Text style={styles.productModalLabel}>CHOOSE A SIZE</Text>
+                  <View style={styles.productSizeOptions}>{getCustomerProductSizes(cartProduct).map((size) => <TouchableOpacity key={size} onPress={() => setCartProductSize(size)} style={[styles.productSizeOption, cartProductSize === size && styles.productSizeOptionSelected]} accessibilityRole="button" accessibilityState={{ selected: cartProductSize === size }}><Text style={[styles.productSizeText, cartProductSize === size && styles.productSizeTextSelected]}>{size}</Text></TouchableOpacity>)}</View>
+                </> : <Text style={styles.productModalLabel}>NO SIZE REQUIRED</Text>}
+                <TouchableOpacity style={styles.productModalAdd} onPress={() => { addCustomerProductToCart(cartProduct, cartProductSize); setCartProduct(null); }} accessibilityRole="button"><Text style={styles.productModalAddText}>Add to cart</Text></TouchableOpacity>
+              </>}
+            </View>
+          </View>
+        </Modal>
+      )}
       {role !== "customer" && (
         <Modal
           transparent
@@ -2871,8 +2911,29 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   studentProductImageCompact: { width: "100%", height: 205, minHeight: 205 },
-  studentProductRow: { flex: 1, flexDirection: "row" },
-  studentProductRowCompact: { flexDirection: "column" },
+  studentProductRow: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: "#FFFFFF",
+  },
+  studentProductRowCompact: {
+    flexDirection: "column",
+    backgroundColor: "#FFFFFF",
+  },
+  studentImageBarMask: {
+    position: "absolute",
+    left: "12%",
+    bottom: 30,
+    width: "26%",
+    height: 20,
+    borderRadius: 999,
+    backgroundColor: "#FFFFFF",
+  },
+  studentImageBarMaskCompact: {
+    left: "37%",
+    top: 185,
+    bottom: undefined,
+  },
   studentProductInfo: {
     flex: 1,
     minHeight: 0,
@@ -2883,20 +2944,24 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   studentProductInfoCompact: { minHeight: 185 },
-  studentMerchTag: {
-    alignSelf: "flex-end",
-    backgroundColor: "#F1F0EC",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 10,
-  },
-  studentMerchTagText: {
-    color: "#0B1F33",
-    fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 0.3,
-  },
+  productModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(6,21,37,0.62)" },
+  productModalCard: { width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 30 },
+  productModalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  productModalTitle: { color: "#173B5B", fontSize: 18, fontWeight: "900" },
+  productModalClose: { color: "#69798A", fontSize: 28, lineHeight: 30, paddingHorizontal: 5 },
+  productModalImage: { width: "100%", height: 150, backgroundColor: "#FFFFFF", marginTop: 8 },
+  productModalCategory: { color: "#80651F", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginTop: 10, textTransform: "uppercase" },
+  productModalName: { color: "#0B1F33", fontSize: 22, fontWeight: "900", marginTop: 4 },
+  productModalPrice: { color: "#80651F", fontSize: 18, fontWeight: "900", marginTop: 5 },
+  productModalDescription: { color: "#465565", fontSize: 13, lineHeight: 19, marginTop: 8 },
+  productModalLabel: { color: "#69798A", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginTop: 16, marginBottom: 8 },
+  productSizeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  productSizeOption: { minWidth: 48, height: 42, paddingHorizontal: 13, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D8D2C5", borderRadius: 10, backgroundColor: "#FFFFFF" },
+  productSizeOptionSelected: { backgroundColor: "#173B5B", borderColor: "#173B5B" },
+  productSizeText: { color: "#0B1F33", fontSize: 13, fontWeight: "800" },
+  productSizeTextSelected: { color: "#FFFFFF" },
+  productModalAdd: { alignItems: "center", backgroundColor: "#D9B45B", borderRadius: 12, paddingVertical: 14, marginTop: 20 },
+  productModalAddText: { color: "#0B1F33", fontSize: 14, fontWeight: "900" },
   studentProductDescription: {
     color: "#303640",
     fontSize: 12,
