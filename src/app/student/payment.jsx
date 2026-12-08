@@ -86,9 +86,23 @@ export default function OrderDetailsScreen() {
       `Placed order ${order.id} for ${money(total)}.`,
     );
     if (!store.checkoutDirect) {
-      store.cart = [];
-      store.cartNotificationCount = 0;
+      const purchasedCounts = new Map();
+      for (const item of store.checkoutCartSelection || items) {
+        const key = `${item.id}:${item.size || ""}`;
+        purchasedCounts.set(key, (purchasedCounts.get(key) || 0) + 1);
+      }
+      store.cart = store.cart.filter((item) => {
+        const key = `${item.id}:${item.size || ""}`;
+        const count = purchasedCounts.get(key) || 0;
+        if (count > 0) {
+          purchasedCounts.set(key, count - 1);
+          return false;
+        }
+        return true;
+      });
+      store.cartNotificationCount = store.cart.length;
     }
+    store.checkoutCartSelection = [];
     store.checkoutItems = [];
     store.checkoutPickup = "";
     store.checkoutPickupTime = "10 AM";
@@ -106,7 +120,7 @@ export default function OrderDetailsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Text style={styles.back}>‹ Checkout</Text>
+            <Text style={styles.back}>‹</Text>
           </TouchableOpacity>
           <Text style={styles.title}>Order details</Text>
           <View style={{ width: 60 }} />
@@ -181,8 +195,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  back: { color: "#D9B45B", fontSize: 14, fontWeight: "800" },
-  title: { color: "#FFF", fontSize: 22, fontWeight: "800" },
+  back: { color: "#D9B45B", fontSize: 36, fontWeight: "700" },
+  title: { color: "#FFF", fontSize: 22, fontWeight: "700" },
   subtitle: { color: "#D4DEE8", fontSize: 13, marginBottom: 17 },
   card: {
     backgroundColor: "#FFF",
@@ -195,7 +209,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: "#0B1F33",
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "700",
     marginBottom: 10,
   },
   itemRow: {
@@ -208,8 +222,8 @@ const styles = StyleSheet.create({
   },
   image: { width: 54, height: 58, backgroundColor: "#F1F4F5", borderRadius: 9 },
   itemInfo: { flex: 1 },
-  itemName: { color: "#0B1F33", fontWeight: "800", fontSize: 13 },
-  itemPrice: { color: "#80651F", fontWeight: "800" },
+  itemName: { color: "#0B1F33", fontWeight: "700", fontSize: 13 },
+  itemPrice: { color: "#80651F", fontWeight: "700" },
   muted: { color: "#69798A", fontSize: 12, lineHeight: 18, marginTop: 5 },
   totalRow: {
     flexDirection: "row",
@@ -217,8 +231,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 14,
   },
-  totalLabel: { color: "#0B1F33", fontSize: 15, fontWeight: "800" },
-  total: { color: "#0B1F33", fontSize: 21, fontWeight: "900" },
+  totalLabel: { color: "#0B1F33", fontSize: 15, fontWeight: "700" },
+  total: { color: "#0B1F33", fontSize: 21, fontWeight: "700" },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -228,7 +242,7 @@ const styles = StyleSheet.create({
   label: { color: "#69798A", fontSize: 13 },
   value: {
     color: "#0B1F33",
-    fontWeight: "800",
+    fontWeight: "700",
     fontSize: 13,
     textAlign: "right",
     flex: 1,
@@ -240,5 +254,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: 3,
   },
-  primaryText: { color: "#0B1F33", fontWeight: "900", fontSize: 14 },
+  primaryText: { color: "#0B1F33", fontWeight: "700", fontSize: 14 },
 });

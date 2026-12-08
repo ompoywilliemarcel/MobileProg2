@@ -73,7 +73,7 @@ export default function StudentTransactionsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Back to shop"
           >
-            <Text style={styles.back}>‹ Shop</Text>
+            <Text style={styles.back}>‹</Text>
           </TouchableOpacity>
           <Text style={styles.title}>Transactions</Text>
           <View style={styles.headerSpacer} />
@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 10,
   },
-  back: { color: "#D9B45B", fontSize: 14, fontWeight: "800" },
-  title: { color: "#FFF", fontSize: 22, fontWeight: "800" },
+  back: { color: "#D9B45B", fontSize: 36, fontWeight: "700" },
+  title: { color: "#FFF", fontSize: 22, fontWeight: "700" },
   headerSpacer: { width: 44 },
   subtitle: { color: "#D4DEE8", fontSize: 13, lineHeight: 19, marginBottom: 18 },
   notice: {
@@ -217,15 +217,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  noticeIconText: { color: "#0B1F33", fontSize: 20, fontWeight: "900" },
+  noticeIconText: { color: "#0B1F33", fontSize: 20, fontWeight: "700" },
   noticeCopy: { flex: 1 },
-  noticeTitle: { color: "#FFF", fontSize: 13, fontWeight: "800" },
+  noticeTitle: { color: "#FFF", fontSize: 13, fontWeight: "700" },
   noticeBody: { color: "#D4DEE8", fontSize: 11, lineHeight: 16, marginTop: 3 },
   sectionLabel: {
     color: "#D9B45B",
     fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 1.3,
+    fontWeight: "700",
     marginBottom: 10,
   },
   orderCard: {
@@ -245,9 +244,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  orderMarkText: { color: "#80651F", fontSize: 21, fontWeight: "900" },
+  orderMarkText: { color: "#80651F", fontSize: 21, fontWeight: "700" },
   orderHeading: { flex: 1 },
-  orderId: { color: "#0B1F33", fontSize: 14, fontWeight: "900" },
+  orderId: { color: "#0B1F33", fontSize: 14, fontWeight: "700" },
   orderDate: { color: "#69798A", fontSize: 10, marginTop: 4 },
   statusPill: {
     backgroundColor: "#F1F4F5",
@@ -256,7 +255,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     maxWidth: 120,
   },
-  statusText: { color: "#445365", fontSize: 9, fontWeight: "800" },
+  statusText: { color: "#445365", fontSize: 9, fontWeight: "700" },
   items: { color: "#445365", fontSize: 12, lineHeight: 18, marginTop: 14 },
   cardBottom: {
     flexDirection: "row",
@@ -266,10 +265,10 @@ const styles = StyleSheet.create({
     marginTop: 13,
     paddingTop: 12,
   },
-  paymentLabel: { color: "#8995A2", fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
+  paymentLabel: { color: "#8995A2", fontSize: 9, fontWeight: "700" },
   paymentMethod: { color: "#0B1F33", fontSize: 12, fontWeight: "700", marginTop: 4 },
   totalWrap: { alignItems: "flex-end" },
-  total: { color: "#0B1F33", fontSize: 16, fontWeight: "900", marginTop: 2 },
+  total: { color: "#0B1F33", fontSize: 16, fontWeight: "700", marginTop: 2 },
   receiptButton: {
     alignItems: "center",
     backgroundColor: "#0B1F33",
@@ -277,7 +276,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginTop: 13,
   },
-  receiptButtonText: { color: "#FFF", fontSize: 12, fontWeight: "800" },
+  receiptButtonText: { color: "#FFF", fontSize: 12, fontWeight: "700" },
   emptyCard: {
     alignItems: "center",
     backgroundColor: "#FFF",
@@ -295,8 +294,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 12,
   },
-  emptyIconText: { color: "#80651F", fontSize: 24, fontWeight: "800" },
-  emptyTitle: { color: "#0B1F33", fontSize: 16, fontWeight: "900", textAlign: "center" },
+  emptyIconText: { color: "#80651F", fontSize: 24, fontWeight: "700" },
+  emptyTitle: { color: "#0B1F33", fontSize: 16, fontWeight: "700", textAlign: "center" },
   muted: { color: "#69798A", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
   shopButton: {
     backgroundColor: "#D9B45B",
@@ -305,5 +304,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginTop: 16,
   },
-  shopButtonText: { color: "#0B1F33", fontSize: 12, fontWeight: "900" },
+  shopButtonText: { color: "#0B1F33", fontSize: 12, fontWeight: "700" },
 });

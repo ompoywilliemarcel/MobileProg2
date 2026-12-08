@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 26,
   },
-  brand: { color: "#173B5B", fontSize: 24, fontWeight: "800" },
+  brand: { color: "#173B5B", fontSize: 24, fontWeight: "700" },
   link: { color: "#173B5B", fontWeight: "700" },
   hero: {
     backgroundColor: "#183653",
@@ -230,15 +230,14 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: "#D9B45B",
-    fontWeight: "800",
+    fontWeight: "700",
     fontSize: 11,
-    letterSpacing: 1.4,
   },
   title: {
     color: "#FFF",
     fontSize: 29,
     lineHeight: 35,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 12,
   },
   subtitle: { color: "#D4DEE8", fontSize: 14, lineHeight: 21, marginTop: 9 },
@@ -271,7 +270,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 4,
     marginBottom: 10,
-    fontWeight: "600",
+    fontWeight: "400",
   },
   forgotPassword: {
     color: "#173B5B",
@@ -288,7 +287,7 @@ const styles = StyleSheet.create({
     padding: 15,
     marginTop: 18,
   },
-  buttonText: { color: "#0B1F33", fontWeight: "800", fontSize: 15 },
+  buttonText: { color: "#0B1F33", fontWeight: "700", fontSize: 15 },
   signup: { color: "#647386", textAlign: "center", marginTop: 22 },
   accountSwitch: { alignSelf: "center", marginTop: 16, paddingVertical: 8 },
 });

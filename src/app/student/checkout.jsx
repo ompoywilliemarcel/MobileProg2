@@ -49,7 +49,7 @@ export default function CheckoutScreen() {
   const [items, setItems] = useState(
     directProduct
       ? [{ ...directProduct, size: size || null, quantity: 1 }]
-      : [...store.cart],
+      : [...(store.checkoutCartSelection?.length ? store.checkoutCartSelection : store.cart)],
   );
   const [paymentMethod, setPaymentMethod] = useState(
     store.checkoutMethod || "GCash",
@@ -159,6 +159,7 @@ export default function CheckoutScreen() {
       );
     }
     store.checkoutItems = items.map((item) => ({ ...item }));
+    if (!directProduct) store.checkoutCartSelection = items.map((item) => ({ ...item }));
     store.checkoutMethod = paymentMethod;
     store.checkoutPickupTime = pickupTime;
     store.checkoutPickup = pickupDate
@@ -179,7 +180,7 @@ export default function CheckoutScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <TouchableOpacity onPress={back}>
-            <Text style={styles.back}>‹ Back</Text>
+            <Text style={styles.back}>‹</Text>
           </TouchableOpacity>
           <Text style={styles.title}>Checkout</Text>
           <View style={{ width: 48 }} />
@@ -465,8 +466,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  back: { color: "#D9B45B", fontSize: 14, fontWeight: "800" },
-  title: { color: "#FFF", fontSize: 22, fontWeight: "800" },
+  back: { color: "#D9B45B", fontSize: 36, fontWeight: "700" },
+  title: { color: "#FFF", fontSize: 22, fontWeight: "700" },
   subtitle: { color: "#D4DEE8", fontSize: 13, marginBottom: 17 },
   card: {
     backgroundColor: "#FFF",
@@ -479,7 +480,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: "#0B1F33",
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "700",
     marginBottom: 12,
   },
   itemRow: {
@@ -492,13 +493,13 @@ const styles = StyleSheet.create({
   },
   image: { width: 54, height: 58, backgroundColor: "#F1F4F5", borderRadius: 9 },
   itemInfo: { flex: 1 },
-  itemName: { color: "#0B1F33", fontWeight: "800", fontSize: 13 },
-  itemPrice: { color: "#80651F", fontWeight: "800" },
+  itemName: { color: "#0B1F33", fontWeight: "700", fontSize: 13 },
+  itemPrice: { color: "#80651F", fontWeight: "700" },
   muted: { color: "#69798A", fontSize: 12, lineHeight: 18, marginTop: 4 },
   sizeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
   sizeOption: { minWidth: 34, height: 30, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D8D2C5", borderRadius: 8 },
   sizeOptionSelected: { backgroundColor: "#173B5B", borderColor: "#173B5B" },
-  sizeOptionText: { color: "#0B1F33", fontSize: 11, fontWeight: "800" },
+  sizeOptionText: { color: "#0B1F33", fontSize: 11, fontWeight: "700" },
   sizeOptionTextSelected: { color: "#FFFFFF" },
   quantity: {
     flexDirection: "row",
@@ -514,9 +515,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  qtyText: { color: "#80651F", fontWeight: "900", fontSize: 16 },
-  qtyValue: { color: "#0B1F33", fontWeight: "800" },
-  remove: { color: "#A43D32", fontWeight: "800", fontSize: 11 },
+  qtyText: { color: "#80651F", fontWeight: "700", fontSize: 16 },
+  qtyValue: { color: "#0B1F33", fontWeight: "700" },
+  remove: { color: "#A43D32", fontWeight: "700", fontSize: 11 },
   datePickerButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -536,16 +537,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#F8F3E5",
   },
-  datePickerIconText: { color: "#80651F", fontSize: 20, fontWeight: "800" },
+  datePickerIconText: { color: "#80651F", fontSize: 20, fontWeight: "700" },
   datePickerCopy: { flex: 1 },
   datePickerLabel: {
     color: "#69798A",
     fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 0.8,
+    fontWeight: "700",
   },
-  datePickerValue: { color: "#0B1F33", fontSize: 13, fontWeight: "800", marginTop: 4 },
-  datePickerAction: { color: "#80651F", fontSize: 11, fontWeight: "900" },
+  datePickerValue: { color: "#0B1F33", fontSize: 13, fontWeight: "700", marginTop: 4 },
+  datePickerAction: { color: "#80651F", fontSize: 11, fontWeight: "700" },
   clearDateButton: { alignSelf: "flex-end", paddingVertical: 8, paddingHorizontal: 4 },
   clearDateText: { color: "#69798A", fontSize: 11, fontWeight: "700" },
   paymentChoice: {
@@ -555,15 +555,15 @@ const styles = StyleSheet.create({
     padding: 12,
     marginTop: 8,
   },
-  choiceTitle: { color: "#0B1F33", fontWeight: "800", fontSize: 13 },
+  choiceTitle: { color: "#0B1F33", fontWeight: "700", fontSize: 13 },
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 14,
   },
-  totalLabel: { color: "#0B1F33", fontSize: 15, fontWeight: "800" },
-  total: { color: "#0B1F33", fontSize: 21, fontWeight: "900" },
+  totalLabel: { color: "#0B1F33", fontSize: 15, fontWeight: "700" },
+  total: { color: "#0B1F33", fontSize: 21, fontWeight: "700" },
   calendarModalBackdrop: {
     flex: 1,
     justifyContent: "center",
@@ -588,10 +588,9 @@ const styles = StyleSheet.create({
   calendarEyebrow: {
     color: "#80651F",
     fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 1,
+    fontWeight: "700",
   },
-  calendarTitle: { color: "#0B1F33", fontSize: 20, fontWeight: "900", marginTop: 3 },
+  calendarTitle: { color: "#0B1F33", fontSize: 20, fontWeight: "700", marginTop: 3 },
   calendarCloseButton: { paddingHorizontal: 5, paddingVertical: 0 },
   calendarClose: { color: "#69798A", fontSize: 27, lineHeight: 29 },
   calendarMonthRow: {
@@ -609,8 +608,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#F1F4F5",
   },
-  calendarArrow: { color: "#0B1F33", fontSize: 22, lineHeight: 25, fontWeight: "800" },
-  calendarMonth: { color: "#0B1F33", fontSize: 15, fontWeight: "800" },
+  calendarArrow: { color: "#0B1F33", fontSize: 22, lineHeight: 25, fontWeight: "700" },
+  calendarMonth: { color: "#0B1F33", fontSize: 15, fontWeight: "700" },
   calendarGrid: { flexDirection: "row", flexWrap: "wrap" },
   calendarWeekday: {
     width: "14.2857%",
@@ -619,7 +618,7 @@ const styles = StyleSheet.create({
     textAlignVertical: "center",
     color: "#8995A2",
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   calendarDayCell: {
     width: "14.2857%",
@@ -631,8 +630,8 @@ const styles = StyleSheet.create({
   calendarToday: { borderWidth: 1, borderColor: "#D9B45B" },
   calendarSelected: { backgroundColor: "#173B5B" },
   calendarPast: { opacity: 0.4 },
-  calendarDayText: { color: "#25384B", fontSize: 13, fontWeight: "600" },
-  calendarSelectedText: { color: "#FFFFFF", fontWeight: "900" },
+  calendarDayText: { color: "#25384B", fontSize: 13, fontWeight: "400" },
+  calendarSelectedText: { color: "#FFFFFF", fontWeight: "700" },
   calendarPastText: { color: "#8995A2" },
   calendarHint: {
     color: "#69798A",
@@ -658,5 +657,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: 3,
   },
-  primaryText: { color: "#0B1F33", fontWeight: "900", fontSize: 14 },
+  primaryText: { color: "#0B1F33", fontWeight: "700", fontSize: 14 },
 });

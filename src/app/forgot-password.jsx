@@ -151,7 +151,7 @@ export default function ForgotPasswordScreen() {
             href={{ pathname: "/login", params: { audience } }}
             style={styles.backLink}
           >
-            Back to login
+            ‹
           </Link>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -162,17 +162,17 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F7F6F2" },
   content: { padding: 22, paddingBottom: 36, flexGrow: 1 },
-  brand: { color: "#173B5B", fontSize: 24, fontWeight: "800", marginBottom: 26 },
+  brand: { color: "#173B5B", fontSize: 24, fontWeight: "700", marginBottom: 26 },
   hero: { backgroundColor: "#183653", borderRadius: 24, padding: 23, marginBottom: 18 },
-  eyebrow: { color: "#D9B45B", fontWeight: "800", fontSize: 11, letterSpacing: 1.4 },
-  title: { color: "#FFF", fontSize: 29, lineHeight: 35, fontWeight: "800", marginTop: 12 },
+  eyebrow: { color: "#D9B45B", fontWeight: "700", fontSize: 11 },
+  title: { color: "#FFF", fontSize: 29, lineHeight: 35, fontWeight: "700", marginTop: 12 },
   subtitle: { color: "#D4DEE8", fontSize: 14, lineHeight: 21, marginTop: 9 },
   card: { backgroundColor: "#FFF", borderRadius: 22, padding: 20, borderWidth: 1, borderColor: "#E7E2D6" },
   label: { color: "#0B1F33", fontSize: 13, fontWeight: "700", marginTop: 12, marginBottom: 7 },
   input: { backgroundColor: "#F8F7F2", borderWidth: 1, borderColor: "#D8D2C5", borderRadius: 12, padding: 14, color: "#0B1F33", fontSize: 15 },
-  error: { color: "#C62828", fontSize: 12, lineHeight: 17, marginTop: 12, fontWeight: "600" },
+  error: { color: "#C62828", fontSize: 12, lineHeight: 17, marginTop: 12, fontWeight: "400" },
   button: { backgroundColor: "#D9B45B", borderRadius: 13, alignItems: "center", padding: 15, marginTop: 18 },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: "#0B1F33", fontWeight: "800", fontSize: 15 },
-  backLink: { color: "#173B5B", fontWeight: "700", alignSelf: "center", marginTop: 20, paddingVertical: 8 },
+  buttonText: { color: "#0B1F33", fontWeight: "700", fontSize: 15 },
+  backLink: { color: "#173B5B", fontWeight: "700", fontSize: 36, alignSelf: "center", marginTop: 20, paddingVertical: 8 },
 });

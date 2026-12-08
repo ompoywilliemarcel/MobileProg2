@@ -296,7 +296,6 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "700",
     color: "#173B5B",
-    letterSpacing: -0.8,
   },
   helpButton: {
     paddingHorizontal: 12,
@@ -309,14 +308,13 @@ const styles = StyleSheet.create({
   helpText: {
     color: "#0B1F33",
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "400",
   },
   accountTypePicker: { marginTop: -6, marginBottom: 16 },
   accountTypeLabel: {
     color: "#647386",
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1,
+    fontWeight: "700",
     marginBottom: 8,
   },
   accountTypeOptions: {
@@ -353,15 +351,13 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: "#0B1F33",
-    fontWeight: "600",
+    fontWeight: "400",
     fontSize: 11,
-    letterSpacing: 0.2,
   },
   title: {
     color: "#FFFFFF",
     fontSize: 34,
     fontWeight: "700",
-    letterSpacing: -0.8,
   },
   subtitle: {
     color: "#E2E8F0",
@@ -384,7 +380,7 @@ const styles = StyleSheet.create({
   label: {
     color: "#0B1F33",
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "400",
     marginBottom: 8,
     marginTop: 8,
   },
@@ -422,7 +418,7 @@ const styles = StyleSheet.create({
   },
   showButtonText: {
     color: "#9A741E",
-    fontWeight: "600",
+    fontWeight: "400",
     fontSize: 12,
   },
   rowBetween: {
@@ -463,7 +459,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     color: "#9A741E",
-    fontWeight: "600",
+    fontWeight: "400",
     fontSize: 13,
   },
   primaryButton: {
@@ -482,13 +478,12 @@ const styles = StyleSheet.create({
     color: "#0B1F33",
     fontSize: 16,
     fontWeight: "700",
-    letterSpacing: 0.1,
   },
   orText: {
     textAlign: "center",
     color: "#526579",
     fontSize: 12,
-    fontWeight: "500",
+    fontWeight: "400",
     marginBottom: 14,
   },
   socialRow: {
@@ -509,7 +504,7 @@ const styles = StyleSheet.create({
   socialText: {
     color: "#0B1F33",
     fontSize: 22,
-    fontWeight: "600",
+    fontWeight: "400",
   },
   signupText: {
     textAlign: "center",
@@ -520,7 +515,7 @@ const styles = StyleSheet.create({
   },
   terms: {
     color: "#9A741E",
-    fontWeight: "600",
+    fontWeight: "400",
   },
   errorText: {
     color: "#DC2626",

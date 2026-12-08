@@ -90,8 +90,6 @@ export default function HomeScreen() {
                     ]}
                   >
                     <View style={styles.artGlow} />
-                    <View style={styles.productShadow} />
-                    <View style={styles.productStage} />
                     <Image
                       source={product.image}
                       style={styles.productImageFile}
@@ -175,13 +173,11 @@ const styles = StyleSheet.create({
     color: "#173B5B",
     fontSize: 28,
     fontWeight: "700",
-    letterSpacing: -0.8,
   },
   eyebrow: {
     color: "#647386",
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 1.4,
+    fontSize: 11,
+    fontWeight: "400",
     marginTop: 3,
   },
   headerButton: {
@@ -225,15 +221,13 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: "#0B1F33",
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 0.2,
+    fontSize: 13,
+    fontWeight: "400",
   },
   heroTitle: {
     color: "#FFFFFF",
     fontSize: 32,
     fontWeight: "700",
-    letterSpacing: -0.8,
   },
   heroSubtitle: {
     color: "#E2E8F0",
@@ -250,7 +244,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: "#173B5B",
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   sectionSubtitle: {
     color: "#647386",
@@ -260,7 +254,7 @@ const styles = StyleSheet.create({
   itemCount: {
     color: "#173B5B",
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "400",
   },
   productList: {
     flexDirection: "row",
@@ -306,24 +300,6 @@ const styles = StyleSheet.create({
     top: -94,
     width: 180,
   },
-  productShadow: {
-    backgroundColor: "rgba(3,13,24,0.35)",
-    borderRadius: 60,
-    bottom: 22,
-    height: 17,
-    position: "absolute",
-    width: 82,
-  },
-  productStage: {
-    backgroundColor: "rgba(255,255,255,0.11)",
-    borderColor: "rgba(255,255,255,0.18)",
-    borderRadius: 999,
-    borderWidth: 1,
-    bottom: 22,
-    height: 11,
-    position: "absolute",
-    width: 94,
-  },
   productImageFile: {
     width: "100%",
     height: "100%",
@@ -339,9 +315,8 @@ const styles = StyleSheet.create({
   },
   productTagText: {
     color: "#0B1F33",
-    fontSize: 8,
-    fontWeight: "800",
-    letterSpacing: 0.3,
+    fontSize: 11,
+    fontWeight: "700",
   },
   productInfo: {
     flex: 1,
@@ -352,24 +327,22 @@ const styles = StyleSheet.create({
   },
   productCategory: {
     color: "#526579",
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 0.6,
+    fontSize: 11,
+    fontWeight: "400",
     textTransform: "uppercase",
   },
   productName: {
     color: "#0B1F33",
     fontSize: 23,
-    fontWeight: "800",
+    fontWeight: "700",
     lineHeight: 27,
     marginTop: 5,
     minHeight: 0,
   },
   productDescription: {
     color: "#303640",
-    fontSize: 10,
-    fontStyle: "italic",
-    lineHeight: 13,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: 8,
   },
   productFooter: {
@@ -382,7 +355,7 @@ const styles = StyleSheet.create({
   productPrice: {
     color: "#0B1F33",
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   productActions: {
     position: "absolute",
@@ -404,8 +377,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingVertical: 9,
   },
-  addCartText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
-  buyNowText: { color: "#0B1F33", fontSize: 12, fontWeight: "800" },
+  addCartText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  buyNowText: { color: "#0B1F33", fontSize: 13, fontWeight: "700" },
   signupLink: {
     alignItems: "center",
     backgroundColor: "#D9B45B",
@@ -417,7 +390,7 @@ const styles = StyleSheet.create({
   signupLinkText: {
     color: "#0B1F33",
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "700",
   },
 
   brandRow: {

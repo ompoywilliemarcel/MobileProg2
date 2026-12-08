@@ -20,7 +20,7 @@ export default function AccessScreen() {
         accessibilityRole="button"
         accessibilityLabel="Back to products"
       >
-        <Text style={styles.backButtonText}>‹ Back to products</Text>
+        <Text style={styles.backButtonText}>‹</Text>
       </TouchableOpacity>
       <View style={styles.content}>
         <Text style={styles.title}>
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingRight: 12,
   },
-  backButtonText: { color: "#29364A", fontSize: 13, fontWeight: "700" },
+  backButtonText: { color: "#29364A", fontSize: 36, fontWeight: "700" },
   content: {
     flex: 1,
     justifyContent: "center",
@@ -78,11 +78,10 @@ const styles = StyleSheet.create({
   },
   title: {
     color: "#173B5B",
-    fontSize: 28,
+    fontSize: 36,
     lineHeight: 34,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
-    letterSpacing: -0.5,
   },
   subtitle: {
     color: "#647386",
@@ -101,5 +100,5 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 20,
   },
-  optionButtonText: { color: "#0B1F33", fontSize: 16, fontWeight: "800" },
+  optionButtonText: { color: "#0B1F33", fontSize: 16, fontWeight: "700" },
 });

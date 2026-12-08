@@ -1,4 +1,4 @@
-﻿import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
@@ -87,7 +87,7 @@ export default function ProductDetailsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Back to products"
           >
-            <Text style={styles.backButtonText}>&lt; Back to products</Text>
+            <Text style={styles.backButtonText}>‹</Text>
           </TouchableOpacity>
           {product && (
             <View style={styles.badge}>
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   backButton: { alignSelf: "flex-start", paddingVertical: 9, paddingRight: 12 },
-  backButtonText: { color: "#29364A", fontSize: 14, fontWeight: "700" },
+  backButtonText: { color: "#29364A", fontSize: 36, fontWeight: "700" },
   badge: {
     backgroundColor: "#F1F0EC",
     borderRadius: 999,
@@ -361,7 +361,6 @@ const styles = StyleSheet.create({
     color: "#273146",
     fontSize: 10,
     fontWeight: "700",
-    letterSpacing: 0.3,
   },
   productLayout: { flexGrow: 1, backgroundColor: "#FFFFFF" },
   productLayoutWide: {
@@ -390,13 +389,11 @@ const styles = StyleSheet.create({
     color: "#81858B",
     fontSize: 13,
     fontWeight: "700",
-    letterSpacing: 1.1,
   },
   title: {
     color: "#18243A",
     fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -1.1,
+    fontWeight: "700",
     lineHeight: 39,
     marginTop: 8,
   },
@@ -413,7 +410,7 @@ const styles = StyleSheet.create({
     gap: 20,
     marginTop: 20,
   },
-  price: { color: "#18243A", fontSize: 19, fontWeight: "800" },
+  price: { color: "#18243A", fontSize: 19, fontWeight: "700" },
   detailsLink: { paddingHorizontal: 2, paddingVertical: 10 },
   detailsText: { color: "#526071", fontSize: 13, fontWeight: "700" },
   detailsPanel: {
@@ -431,7 +428,7 @@ const styles = StyleSheet.create({
     marginRight: 9,
     width: 22,
   },
-  colorName: { color: "#526579", fontSize: 14, fontWeight: "600" },
+  colorName: { color: "#526579", fontSize: 14, fontWeight: "400" },
   sizeSection: { marginBottom: 18 },
   sectionLabel: {
     color: "#263246",
@@ -457,13 +454,12 @@ const styles = StyleSheet.create({
   sizeTextSelected: { color: "#18243A" },
   stockDot: { width: 9, height: 9, borderRadius: 5 },
   stockIndicator: { alignItems: "center", flexDirection: "row", gap: 7, marginTop: 12 },
-  stockIndicatorText: { color: "#59616C", fontSize: 12, fontStyle: "italic" },
+  stockIndicatorText: { color: "#59616C", fontSize: 12 },
   buttonDisabled: { opacity: 0.45 },
   sku: {
     color: "#777D86",
     fontSize: 11,
     fontWeight: "700",
-    letterSpacing: 0.6,
     marginTop: 4,
   },
   guestActions: { gap: 12, marginTop: 28, maxWidth: 420 },
@@ -485,7 +481,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     paddingVertical: 14,
   },
-  customerBuyNowText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  customerBuyNowText: { color: "#111111", fontSize: 14, fontWeight: "400" },
   buyNowButton: {
     alignItems: "center",
     backgroundColor: "#D9B45B",
@@ -493,6 +489,6 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     paddingVertical: 14,
   },
-  buyNowText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  buyNowText: { color: "#111111", fontSize: 14, fontWeight: "400" },
   notFound: { flex: 1, justifyContent: "center", paddingVertical: 50 },
 });

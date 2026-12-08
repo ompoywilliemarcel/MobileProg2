@@ -124,8 +124,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 15,
   },
-  brand: { color: "#FFF", fontSize: 13, fontWeight: "900", letterSpacing: 1.2 },
-  step: { color: "#D9B45B", fontSize: 11, fontWeight: "800", letterSpacing: 1 },
+  brand: { color: "#FFF", fontSize: 13, fontWeight: "700" },
+  step: { color: "#D9B45B", fontSize: 11, fontWeight: "700" },
   card: {
     backgroundColor: "#FFF",
     borderRadius: 20,
@@ -142,8 +142,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkText: { fontSize: 30, color: "#80651F", fontWeight: "900" },
-  title: { color: "#0B1F33", fontSize: 24, fontWeight: "900", marginTop: 15 },
+  checkText: { fontSize: 30, color: "#80651F", fontWeight: "700" },
+  title: { color: "#0B1F33", fontSize: 24, fontWeight: "700", marginTop: 15 },
   subtitle: { color: "#69798A", fontSize: 13, marginTop: 5 },
   rule: {
     height: 1,
@@ -154,9 +154,8 @@ const styles = StyleSheet.create({
   section: {
     alignSelf: "stretch",
     color: "#80651F",
-    fontWeight: "900",
+    fontWeight: "700",
     fontSize: 11,
-    letterSpacing: 1,
     marginBottom: 10,
   },
   item: {
@@ -167,7 +166,7 @@ const styles = StyleSheet.create({
     marginBottom: 9,
   },
   itemName: { flex: 1, color: "#0B1F33", fontSize: 13, fontWeight: "700" },
-  itemPrice: { color: "#0B1F33", fontSize: 13, fontWeight: "800" },
+  itemPrice: { color: "#0B1F33", fontSize: 13, fontWeight: "700" },
   row: {
     alignSelf: "stretch",
     flexDirection: "row",
@@ -179,7 +178,7 @@ const styles = StyleSheet.create({
   value: {
     color: "#0B1F33",
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "right",
   },
   note: {
@@ -199,13 +198,12 @@ const styles = StyleSheet.create({
   barcodeText: {
     color: "#69798A",
     fontSize: 10,
-    letterSpacing: 2,
     marginTop: 3,
   },
   screenshot: {
     color: "#80651F",
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
     marginTop: 14,
   },
@@ -217,5 +215,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: 18,
   },
-  primaryText: { color: "#0B1F33", fontSize: 14, fontWeight: "900" },
+  primaryText: { color: "#0B1F33", fontSize: 14, fontWeight: "700" },
 });

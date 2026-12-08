@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import {
   Alert,
   Image,
@@ -23,17 +24,20 @@ export default function CartScreen() {
   const { name: rawName } = useLocalSearchParams();
   const name = Array.isArray(rawName) ? rawName[0] : rawName || "Student";
   const [cart, setCart] = useState([...store.cart]);
+  const [selected, setSelected] = useState(() => cart.map(() => true));
+  const selectedItems = cart.filter((_, index) => selected[index]);
   const total = useMemo(
     () =>
-      cart.reduce(
+      selectedItems.reduce(
         (sum, item) => sum + productAmount(item) * (item.quantity || 1),
         0,
       ),
-    [cart],
+    [selectedItems],
   );
   const save = (next) => {
     store.cart = next;
     setCart(next);
+    setSelected(next.map((_, index) => selected[index] ?? true));
   };
   const updateQuantity = (index, amount) => {
     const item = cart[index];
@@ -47,7 +51,14 @@ export default function CartScreen() {
       cart.map((entry, i) => (i === index ? { ...entry, quantity } : entry)),
     );
   };
-  const remove = (index) => save(cart.filter((_, i) => i !== index));
+  const remove = (index) => {
+    const nextCart = cart.filter((_, i) => i !== index);
+    store.cart = nextCart;
+    setCart(nextCart);
+    setSelected((current) => current.filter((_, i) => i !== index));
+  };
+  const toggleSelected = (index) =>
+    setSelected((current) => current.map((value, i) => i === index ? !value : value));
   const sizesFor = (item) => {
     const hasSizes = item.hasSizes ?? (!/accessor/i.test(item.category || "") && !/lanyard/i.test(item.name));
     return hasSizes ? (item.sizes || ["S", "M", "L", "XL"]) : [];
@@ -67,7 +78,7 @@ export default function CartScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <TouchableOpacity onPress={goBack}>
-            <Text style={styles.back}>‹ Shop</Text>
+            <Text style={styles.back}>‹</Text>
           </TouchableOpacity>
           <Text style={styles.title}>Your cart</Text>
           <View style={{ width: 48 }} />
@@ -75,7 +86,37 @@ export default function CartScreen() {
         <Text style={styles.subtitle}>Review your items before checkout.</Text>
         {cart.length ? (
           cart.map((item, index) => (
-            <View key={`${item.id}-${index}`} style={styles.card}>
+            <ReanimatedSwipeable
+              key={`${item.id}-${index}`}
+              overshootRight={false}
+              rightThreshold={36}
+              renderRightActions={() => (
+                <TouchableOpacity
+                  onPress={() => remove(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${item.name} from cart`}
+                  style={styles.swipeRemove}
+                >
+                  <View style={styles.trashIcon}>
+                    <View style={styles.trashHandle} />
+                    <View style={styles.trashLid} />
+                    <View style={styles.trashBody}>
+                      <View style={styles.trashSlot} />
+                      <View style={styles.trashSlot} />
+                    </View>
+                  </View>
+                  <Text style={styles.swipeRemoveText}>Remove</Text>
+                </TouchableOpacity>
+              )}
+            >
+            <View style={styles.card}>
+              <TouchableOpacity
+                onPress={() => toggleSelected(index)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: Boolean(selected[index]) }}
+                accessibilityLabel={`${selected[index] ? "Remove" : "Select"} ${item.name} ${selected[index] ? "from" : "for"} checkout`}
+                style={[styles.checkbox, selected[index] && styles.checkboxSelected]}
+              ><View style={[styles.selectionDot, selected[index] && styles.selectionDotSelected]} /></TouchableOpacity>
               <Image
                 source={item.image}
                 resizeMode="contain"
@@ -112,18 +153,10 @@ export default function CartScreen() {
                       <Text style={styles.qtyText}>+</Text>
                     </TouchableOpacity>
                   </View>
-                  <TouchableOpacity
-                    onPress={() => remove(index)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${item.name} from cart`}
-                    hitSlop={8}
-                    style={styles.removeButton}
-                  >
-                    <Text style={styles.remove}>Remove</Text>
-                  </TouchableOpacity>
                 </View>
               </View>
             </View>
+            </ReanimatedSwipeable>
           ))
         ) : (
           <View style={styles.empty}>
@@ -137,17 +170,19 @@ export default function CartScreen() {
           </View>
         )}
         <View style={styles.summary}>
-          <Text style={styles.sectionTitle}>Cart subtotal</Text>
+          <Text style={styles.sectionTitle}>Selected items total</Text>
+          <Text style={styles.muted}>{selectedItems.length} of {cart.length} items selected for checkout</Text>
           <View style={[styles.totalRow, { marginTop: 15 }]}>
             <Text style={styles.totalLabel}>Subtotal</Text>
             <Text style={styles.total}>{money(total)}</Text>
           </View>
           <TouchableOpacity
-            disabled={!cart.length}
-            style={[styles.primary, !cart.length && styles.disabled]}
-            onPress={() =>
-              router.push({ pathname: "/student/checkout", params: { name } })
-            }
+            disabled={!selectedItems.length}
+            style={[styles.primary, !selectedItems.length && styles.disabled]}
+            onPress={() => {
+              store.checkoutCartSelection = selectedItems.map((item) => ({ ...item }));
+              router.push({ pathname: "/student/checkout", params: { name } });
+            }}
           >
             <Text style={styles.primaryText}>Continue to checkout</Text>
           </TouchableOpacity>
@@ -172,8 +207,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  back: { color: "#D9B45B", fontWeight: "800", fontSize: 14 },
-  title: { color: "#FFF", fontSize: 22, fontWeight: "800" },
+  back: { color: "#D9B45B", fontWeight: "700", fontSize: 36 },
+  title: { color: "#FFF", fontSize: 22, fontWeight: "700" },
   subtitle: { color: "#D4DEE8", fontSize: 13, marginBottom: 17 },
   card: {
     backgroundColor: "#FFF",
@@ -191,13 +226,17 @@ const styles = StyleSheet.create({
     backgroundColor: "#F1F4F5",
     borderRadius: 11,
   },
+  checkbox: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: "#B9C1C8", alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  checkboxSelected: { borderColor: "#173B5B" },
+  selectionDot: { width: 12, height: 12, borderRadius: 6 },
+  selectionDotSelected: { backgroundColor: "#173B5B" },
   info: { flex: 1, justifyContent: "center" },
-  itemName: { color: "#0B1F33", fontSize: 14, fontWeight: "800" },
-  price: { color: "#9A741E", fontSize: 13, fontWeight: "800", marginTop: 5 },
+  itemName: { color: "#0B1F33", fontSize: 14, fontWeight: "700" },
+  price: { color: "#9A741E", fontSize: 13, fontWeight: "700", marginTop: 5 },
   sizeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 9 },
   sizeOption: { minWidth: 34, height: 32, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D8D2C5", borderRadius: 8 },
   sizeOptionSelected: { backgroundColor: "#173B5B", borderColor: "#173B5B" },
-  sizeOptionText: { color: "#0B1F33", fontSize: 11, fontWeight: "800" },
+  sizeOptionText: { color: "#0B1F33", fontSize: 11, fontWeight: "700" },
   sizeOptionTextSelected: { color: "#FFFFFF" },
   actions: {
     flexDirection: "row",
@@ -214,10 +253,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  qtyText: { color: "#80651F", fontSize: 17, fontWeight: "800" },
-  qtyValue: { color: "#0B1F33", fontWeight: "800" },
-  removeButton: { paddingVertical: 8, paddingHorizontal: 6 },
-  remove: { color: "#A43D32", fontWeight: "800", fontSize: 11 },
+  qtyText: { color: "#80651F", fontSize: 17, fontWeight: "700" },
+  qtyValue: { color: "#0B1F33", fontWeight: "700" },
+  swipeRemove: { width: 82, marginBottom: 11, borderRadius: 16, backgroundColor: "#C93636", alignItems: "center", justifyContent: "center", gap: 4 },
+  trashIcon: { width: 23, height: 25, alignItems: "center", justifyContent: "flex-end" },
+  trashHandle: { position: "absolute", top: 0, width: 7, height: 3, borderTopWidth: 2, borderLeftWidth: 2, borderRightWidth: 2, borderColor: "#FFFFFF", borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  trashLid: { position: "absolute", top: 4, width: 19, height: 2, borderRadius: 1, backgroundColor: "#FFFFFF" },
+  trashBody: { width: 15, height: 17, borderWidth: 2, borderTopWidth: 0, borderColor: "#FFFFFF", borderBottomLeftRadius: 3, borderBottomRightRadius: 3, flexDirection: "row", justifyContent: "center", gap: 3, paddingTop: 3 },
+  trashSlot: { width: 1.5, height: 8, borderRadius: 1, backgroundColor: "#FFFFFF" },
+  swipeRemoveText: { color: "#FFFFFF", fontWeight: "700", fontSize: 10 },
   summary: {
     backgroundColor: "#FFF",
     borderRadius: 17,
@@ -229,7 +273,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: "#0B1F33",
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "700",
     marginBottom: 4,
   },
   totalRow: {
@@ -238,7 +282,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   totalLabel: { color: "#0B1F33", fontSize: 15, fontWeight: "700" },
-  total: { color: "#0B1F33", fontSize: 22, fontWeight: "900" },
+  total: { color: "#0B1F33", fontSize: 22, fontWeight: "700" },
   muted: { color: "#69798A", fontSize: 12, lineHeight: 18, marginTop: 7 },
   primary: {
     alignItems: "center",
@@ -247,7 +291,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: 15,
   },
-  primaryText: { color: "#0B1F33", fontWeight: "900", fontSize: 14 },
+  primaryText: { color: "#0B1F33", fontWeight: "700", fontSize: 14 },
   disabled: { opacity: 0.5 },
   empty: {
     backgroundColor: "#FFF",

@@ -16,7 +16,7 @@ export default function TermsScreen() {
           <Text style={styles.brand}>Merch Store</Text>
           <Link href="/signup" asChild>
             <TouchableOpacity style={styles.backButton}>
-              <Text style={styles.backButtonText}>Back</Text>
+              <Text style={styles.backButtonText}>‹</Text>
             </TouchableOpacity>
           </Link>
         </View>
@@ -94,10 +94,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   brand: {
-    fontSize: 28,
+    fontSize: 36,
     fontWeight: "700",
     color: "#173B5B",
-    letterSpacing: -0.8,
   },
   backButton: {
     backgroundColor: "#D9B45B",
@@ -109,8 +108,8 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     color: "#0B1F33",
-    fontSize: 12,
-    fontWeight: "600",
+    fontSize: 36,
+    fontWeight: "400",
   },
   heroCard: {
     backgroundColor: "#183653",
@@ -133,15 +132,13 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: "#0B1F33",
-    fontWeight: "600",
+    fontWeight: "400",
     fontSize: 11,
-    letterSpacing: 0.2,
   },
   title: {
     color: "#FFFFFF",
-    fontSize: 30,
+    fontSize: 36,
     fontWeight: "700",
-    letterSpacing: -0.8,
   },
   subtitle: {
     color: "#E2E8F0",

@@ -1,11 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
+import * as Sharing from "expo-sharing";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Image,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -169,8 +172,14 @@ export default function DashboardScreen({
   const [productSaveError, setProductSaveError] = useState("");
   const [period, setPeriod] = useState("Month");
   const [reportDate, setReportDate] = useState(() => new Date());
+  const [rangeStart, setRangeStart] = useState(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  );
+  const [rangeEnd, setRangeEnd] = useState(() => new Date());
   const [calendarDate, setCalendarDate] = useState(() => new Date());
   const [calendarVisible, setCalendarVisible] = useState(false);
+  const [calendarTarget, setCalendarTarget] = useState("reportDate");
+  const [exportingReport, setExportingReport] = useState(false);
   const [newImage, setNewImage] = useState(null);
   useEffect(() => {
     if (role !== "customer") return;
@@ -206,10 +215,24 @@ export default function DashboardScreen({
         date.getMonth() === reportDate.getMonth() &&
         date.getFullYear() === reportDate.getFullYear()
       );
+    if (period === "Range") {
+      const start = new Date(
+        rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate(),
+      );
+      const end = new Date(
+        rangeEnd.getFullYear(), rangeEnd.getMonth(), rangeEnd.getDate(),
+        23, 59, 59, 999,
+      );
+      return (
+        date >= start && date <= end
+      );
+    }
     return date.getFullYear() === reportDate.getFullYear();
   };
   const reportOrders = orders.filter(matchesReportPeriod);
-  const reportSales = reportOrders.reduce((sum, item) => sum + item.total, 0);
+  const reportSales = reportOrders
+    .filter((order) => order.status !== "Cancelled")
+    .reduce((sum, item) => sum + Number(item.total || 0), 0);
   const cartTotal = useMemo(
     () => cart.reduce((sum, item) => sum + productAmount(item), 0),
     [cart, refresh],
@@ -245,11 +268,34 @@ export default function DashboardScreen({
       (date) => new Date(date.getFullYear(), date.getMonth() + amount, 1),
     );
   };
-  const selectCalendarDay = (day) => {
-    setReportDate(
+  const selectCalendarDate = (date) => {
+    if (calendarTarget === "rangeStart") {
+      setRangeStart(date);
+      if (date > rangeEnd) setRangeEnd(date);
+    } else if (calendarTarget === "rangeEnd") {
+      if (date < rangeStart) setRangeStart(date);
+      setRangeEnd(date);
+    } else {
+      setReportDate(date);
+    }
+    setCalendarVisible(false);
+  };
+  const selectCalendarDay = (day) =>
+    selectCalendarDate(
       new Date(calendarDate.getFullYear(), calendarDate.getMonth(), day),
     );
-    setCalendarVisible(false);
+  const openReportCalendar = (target) => {
+    const selectedDate =
+      target === "rangeStart"
+        ? rangeStart
+        : target === "rangeEnd"
+          ? rangeEnd
+          : reportDate;
+    setCalendarTarget(target);
+    setCalendarDate(
+      new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
+    );
+    setCalendarVisible(true);
   };
   const parseSizes = (value) =>
     value
@@ -1170,16 +1216,6 @@ export default function DashboardScreen({
                     />
                   ) : null}
                 </View>
-                {role === "customer" && (
-                  <View
-                    pointerEvents="none"
-                    accessible={false}
-                    style={[
-                      styles.studentImageBarMask,
-                      compactShop && styles.studentImageBarMaskCompact,
-                    ]}
-                  />
-                )}
               </View>
             </Panel>
           ))}
@@ -1244,21 +1280,111 @@ export default function DashboardScreen({
   const reportTitle =
     period === "Year"
       ? `${reportDate.getFullYear()} SUMMARY`
-      : period === "Month"
-        ? reportDate
-            .toLocaleDateString("en-PH", { month: "long", year: "numeric" })
-            .toUpperCase()
-        : reportDate
-            .toLocaleDateString("en-PH", {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })
-            .toUpperCase();
+      : period === "Range"
+        ? `${rangeStart.toLocaleDateString("en-PH")} - ${rangeEnd.toLocaleDateString("en-PH")}`
+        : period === "Month"
+          ? reportDate
+              .toLocaleDateString("en-PH", { month: "long", year: "numeric" })
+              .toUpperCase()
+          : reportDate
+              .toLocaleDateString("en-PH", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })
+              .toUpperCase();
+  const exportSalesReport = async () => {
+    setExportingReport(true);
+    const ordersForReport = orders.filter(matchesReportPeriod);
+    const salesForReport = ordersForReport
+      .filter((order) => order.status !== "Cancelled")
+      .reduce((sum, order) => sum + Number(order.total || 0), 0);
+    const rangeLabel =
+      period === "Range"
+        ? `${rangeStart.toLocaleDateString("en-PH")} - ${rangeEnd.toLocaleDateString("en-PH")}`
+        : reportTitle;
+    const filePeriod =
+      period === "Range"
+        ? `${rangeStart.getFullYear()}-${String(rangeStart.getMonth() + 1).padStart(2, "0")}-${String(rangeStart.getDate()).padStart(2, "0")}_to_${rangeEnd.getFullYear()}-${String(rangeEnd.getMonth() + 1).padStart(2, "0")}-${String(rangeEnd.getDate()).padStart(2, "0")}`
+        : `${period.toLowerCase()}-${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, "0")}-${String(reportDate.getDate()).padStart(2, "0")}`;
+    const rows = [
+      ["USTP Wear Sales Report"],
+      [`Report period: ${rangeLabel}`],
+      [`Total sales (excluding cancelled): ${salesForReport}`],
+      [`Orders: ${ordersForReport.length}`],
+      [],
+      [
+        "Order ID",
+        "Date",
+        "Customer",
+        "Items",
+        "Payment",
+        "Status",
+        "Total (PHP)",
+      ],
+      ...ordersForReport.map((order) => [
+        order.id,
+        (getOrderDate(order) || new Date()).toLocaleDateString("en-PH"),
+        order.customer,
+        order.item ||
+          (order.items || [])
+            .map((item) => `${item.name} x${item.quantity || 1}`)
+            .join("; "),
+        order.method,
+        order.status,
+        order.total,
+      ]),
+    ];
+    const csv =
+      "\uFEFF" +
+      rows
+        .map((row) =>
+          row
+            .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
+            .join(","),
+        )
+        .join("\r\n");
+    const fileName = `sales-report-${filePeriod}.csv`;
+    try {
+      if (Platform.OS === "web") {
+        const fileUrl = URL.createObjectURL(
+          new Blob([csv], { type: "text/csv;charset=utf-8" }),
+        );
+        const link = document.createElement("a");
+        link.href = fileUrl;
+        link.download = fileName;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+      } else {
+        const fileUri = `${FileSystem.cacheDirectory}${fileName}`;
+        await FileSystem.writeAsStringAsync(fileUri, csv, {
+          encoding: FileSystem.EncodingType.UTF8,
+        });
+        if (!(await Sharing.isAvailableAsync())) {
+          Alert.alert(
+            "Sharing unavailable",
+            "This device cannot share the report file.",
+          );
+          return;
+        }
+        await Sharing.shareAsync(fileUri, {
+          mimeType: "text/csv",
+          dialogTitle: "Export sales report",
+        });
+      }
+    } catch {
+      Alert.alert(
+        "Export failed",
+        "Unable to create the sales report. Please try again.",
+      );
+    } finally {
+      setExportingReport(false);
+    }
+  };
   const renderReports = () => (
     <>
       <View style={styles.switchRow}>
-        {["Day", "Month", "Year"].map((p) => (
+        {["Day", "Month", "Year", "Range"].map((p) => (
           <TouchableOpacity
             key={p}
             onPress={() => setPeriod(p)}
@@ -1270,27 +1396,32 @@ export default function DashboardScreen({
                 period === p && styles.switchTextActive,
               ]}
             >
-              {p === "Day" ? "Daily" : p === "Month" ? "Monthly" : "Yearly"}
+              {p === "Day"
+                ? "Daily"
+                : p === "Month"
+                  ? "Monthly"
+                  : p === "Year"
+                    ? "Yearly"
+                    : "Date range"}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
       <TouchableOpacity
         style={styles.reportDateButton}
-        onPress={() => {
-          setCalendarDate(
-            new Date(reportDate.getFullYear(), reportDate.getMonth(), 1),
-          );
-          setCalendarVisible(true);
-        }}
+        onPress={() =>
+          openReportCalendar(period === "Range" ? "rangeStart" : "reportDate")
+        }
         accessibilityRole="button"
-        accessibilityLabel={`Choose report date, ${reportDate.toDateString()}`}
+        accessibilityLabel={`Choose ${period === "Range" ? "start date" : "report date"}, ${(period === "Range" ? rangeStart : reportDate).toDateString()}`}
       >
         <Text style={styles.reportDateIcon}>▦</Text>
         <View style={{ flex: 1 }}>
-          <Text style={styles.reportDateLabel}>REPORT DATE</Text>
+          <Text style={styles.reportDateLabel}>
+            {period === "Range" ? "START DATE" : "REPORT DATE"}
+          </Text>
           <Text style={styles.reportDateValue}>
-            {reportDate.toLocaleDateString("en-PH", {
+            {(period === "Range" ? rangeStart : reportDate).toLocaleDateString("en-PH", {
               month: "long",
               day: "numeric",
               year: "numeric",
@@ -1299,6 +1430,26 @@ export default function DashboardScreen({
         </View>
         <Text style={styles.reportDateChange}>Choose</Text>
       </TouchableOpacity>
+      {period === "Range" && (
+        <TouchableOpacity
+          style={styles.reportDateButton}
+          onPress={() => openReportCalendar("rangeEnd")}
+          accessibilityRole="button"
+          accessibilityLabel={`Choose end date, ${rangeEnd.toDateString()}`}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={styles.reportDateLabel}>END DATE</Text>
+            <Text style={styles.reportDateValue}>
+              {rangeEnd.toLocaleDateString("en-PH", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </Text>
+          </View>
+          <Text style={styles.reportDateChange}>Choose</Text>
+        </TouchableOpacity>
+      )}
       <Panel>
         <Text style={styles.reportLabel}>{reportTitle}</Text>
         <Text style={styles.reportValue}>{money(reportSales)}</Text>
@@ -1323,6 +1474,19 @@ export default function DashboardScreen({
           </View>
         </View>
       </Panel>
+      <TouchableOpacity
+        style={[
+          styles.exportReportButton,
+          exportingReport && styles.exportReportButtonDisabled,
+        ]}
+        onPress={exportSalesReport}
+        disabled={exportingReport}
+        accessibilityRole="button"
+      >
+        <Text style={styles.exportReportButtonText}>
+          {exportingReport ? "Preparing report..." : "Export Sales Report"}
+        </Text>
+      </TouchableOpacity>
       <Heading title="Recent activity" />
       <Text style={styles.muted}>
         Sales are calculated from demo orders in this session.
@@ -1386,8 +1550,7 @@ export default function DashboardScreen({
                 onPress={() => {
                   const today = new Date();
                   setCalendarDate(today);
-                  setReportDate(today);
-                  setCalendarVisible(false);
+                  selectCalendarDate(today);
                 }}
               >
                 <Text style={styles.calendarTodayText}>Today</Text>
@@ -1410,10 +1573,16 @@ export default function DashboardScreen({
                   return (
                     <View key={`blank-${index}`} style={styles.calendarDay} />
                   );
+                const selectedDate =
+                  calendarTarget === "rangeStart"
+                    ? rangeStart
+                    : calendarTarget === "rangeEnd"
+                      ? rangeEnd
+                      : reportDate;
                 const selected =
-                  day === reportDate.getDate() &&
-                  calendarDate.getMonth() === reportDate.getMonth() &&
-                  calendarDate.getFullYear() === reportDate.getFullYear();
+                  day === selectedDate.getDate() &&
+                  calendarDate.getMonth() === selectedDate.getMonth() &&
+                  calendarDate.getFullYear() === selectedDate.getFullYear();
                 const today =
                   day === new Date().getDate() &&
                   calendarDate.getMonth() === new Date().getMonth() &&
@@ -1441,7 +1610,11 @@ export default function DashboardScreen({
               })}
             </View>
             <Text style={styles.calendarHint}>
-              Select a day, then choose daily, monthly, or yearly totals.
+              {calendarTarget === "rangeStart"
+                ? "Choose the first day in the report range."
+                : calendarTarget === "rangeEnd"
+                  ? "Choose the last day in the report range."
+                  : "Select a day, then choose daily, monthly, or yearly totals."}
             </Text>
           </View>
         </View>
@@ -2174,7 +2347,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 12,
   },
-  pictureButtonText: { color: "#173B5B", fontSize: 12, fontWeight: "800" },
+  pictureButtonText: { color: "#173B5B", fontSize: 12, fontWeight: "700" },
   reportDateButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -2190,16 +2363,15 @@ const styles = StyleSheet.create({
   reportDateLabel: {
     color: "#718091",
     fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1,
+    fontWeight: "700",
   },
   reportDateValue: {
     color: "#173B5B",
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 3,
   },
-  reportDateChange: { color: "#173B5B", fontSize: 12, fontWeight: "800" },
+  reportDateChange: { color: "#173B5B", fontSize: 12, fontWeight: "700" },
   emptyReport: { alignItems: "center", paddingVertical: 22 },
   modalBackdrop: {
     flex: 1,
@@ -2234,13 +2406,13 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     marginBottom: 14,
   },
-  profileModalTitle: { color: "#173B5B", fontSize: 22, fontWeight: "900" },
+  profileModalTitle: { color: "#173B5B", fontSize: 22, fontWeight: "700" },
   profileModalSubtitle: { color: "#69798A", fontSize: 12, marginTop: 4 },
   profileModalClose: {
     color: "#173B5B",
     fontSize: 27,
     lineHeight: 30,
-    fontWeight: "600",
+    fontWeight: "400",
     paddingHorizontal: 5,
   },
   profilePhotoWrap: {
@@ -2255,14 +2427,14 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   profilePhoto: { width: 86, height: 86, borderRadius: 43 },
-  profilePhotoInitial: { color: "#80651F", fontSize: 32, fontWeight: "900" },
+  profilePhotoInitial: { color: "#80651F", fontSize: 32, fontWeight: "700" },
   profilePhotoButton: {
     alignSelf: "center",
     paddingVertical: 10,
     paddingHorizontal: 14,
     marginBottom: 8,
   },
-  profilePhotoButtonText: { color: "#80651F", fontSize: 12, fontWeight: "800" },
+  profilePhotoButtonText: { color: "#80651F", fontSize: 12, fontWeight: "700" },
   readOnlyProfileField: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -2284,7 +2456,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: 8,
   },
-  profileSaveButtonText: { color: "#0B1F33", fontSize: 14, fontWeight: "900" },
+  profileSaveButtonText: { color: "#0B1F33", fontSize: 14, fontWeight: "700" },
   calendarCard: {
     padding: 18,
     borderRadius: 22,
@@ -2301,7 +2473,7 @@ const styles = StyleSheet.create({
   calendarTitle: {
     color: "#173B5B",
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 4,
   },
   calendarClose: {
@@ -2336,14 +2508,14 @@ const styles = StyleSheet.create({
     borderRadius: 99,
     backgroundColor: "#EAF0F4",
   },
-  calendarTodayText: { color: "#173B5B", fontSize: 12, fontWeight: "800" },
+  calendarTodayText: { color: "#173B5B", fontSize: 12, fontWeight: "700" },
   calendarGrid: { flexDirection: "row", flexWrap: "wrap" },
   calendarWeekday: {
     width: "14.285%",
     textAlign: "center",
     color: "#718091",
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "700",
     paddingVertical: 8,
   },
   calendarDay: {
@@ -2359,8 +2531,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#B9C8D4",
   },
-  calendarDayText: { color: "#25384B", fontSize: 13, fontWeight: "600" },
-  calendarDayTextSelected: { color: "#FFFFFF", fontWeight: "800" },
+  calendarDayText: { color: "#25384B", fontSize: 13, fontWeight: "400" },
+  calendarDayTextSelected: { color: "#FFFFFF", fontWeight: "700" },
   calendarHint: {
     color: "#718091",
     fontSize: 11,
@@ -2401,10 +2573,10 @@ const styles = StyleSheet.create({
   bottomNavLabel: {
     color: "#78818B",
     fontSize: 10,
-    fontWeight: "600",
+    fontWeight: "400",
     textAlign: "center",
   },
-  bottomNavLabelActive: { color: "#173B5B", fontWeight: "800" },
+  bottomNavLabelActive: { color: "#173B5B", fontWeight: "700" },
   bottomNavBadge: {
     position: "absolute",
     top: -4,
@@ -2417,7 +2589,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#B7473E",
   },
-  bottomNavBadgeText: { color: "#FFFFFF", fontSize: 9, fontWeight: "800" },
+  bottomNavBadgeText: { color: "#FFFFFF", fontSize: 9, fontWeight: "700" },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -2427,8 +2599,8 @@ const styles = StyleSheet.create({
   studentTopBar: { marginBottom: 16 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 9 },
   headerLogo: { width: 42, height: 42 },
-  studentBrand: { color: "#173B5B", fontSize: 25, letterSpacing: -0.8 },
-  studentEyebrow: { color: "#647386", fontSize: 9, letterSpacing: 1.15 },
+  studentBrand: { color: "#173B5B", fontSize: 25 },
+  studentEyebrow: { color: "#647386", fontSize: 9 },
   studentSectionTitle: { color: "#173B5B", fontSize: 20 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
   profileButton: {
@@ -2443,7 +2615,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   profileButtonImage: { width: 40, height: 40, borderRadius: 20 },
-  profileButtonText: { color: "#80651F", fontWeight: "900", fontSize: 17 },
+  profileButtonText: { color: "#80651F", fontWeight: "700", fontSize: 17 },
   cartButton: {
     width: 40,
     height: 40,
@@ -2495,18 +2667,16 @@ const styles = StyleSheet.create({
     borderColor: "#061525",
     paddingHorizontal: 4,
   },
-  cartBadgeText: { color: "#FFF", fontSize: 10, fontWeight: "900" },
+  cartBadgeText: { color: "#FFF", fontSize: 10, fontWeight: "700" },
   brand: {
     color: "#FFF",
     fontSize: 24,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    fontWeight: "700",
   },
   eyebrow: {
     color: "#D9B45B",
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.5,
+    fontWeight: "700",
     marginTop: 3,
   },
   signOut: {
@@ -2555,21 +2725,18 @@ const styles = StyleSheet.create({
   studentHeroButtonText: {
     color: "#0B1F33",
     fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 0.55,
+    fontWeight: "700",
   },
   welcomeSmall: {
     color: "#D9B45B",
-    fontWeight: "800",
+    fontWeight: "700",
     fontSize: 10,
-    letterSpacing: 1.3,
   },
   welcomeTitle: {
     color: "#FFF",
     fontSize: 27,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 9,
-    letterSpacing: -0.5,
   },
   welcomeBody: { color: "#D4DEE8", fontSize: 13, lineHeight: 20, marginTop: 7 },
   tabs: { gap: 8, paddingBottom: 18 },
@@ -2594,8 +2761,7 @@ const styles = StyleSheet.create({
   studentSectionEyebrow: {
     color: "#D9B45B",
     fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 1.35,
+    fontWeight: "700",
     marginBottom: 5,
   },
   searchBox: {
@@ -2666,7 +2832,7 @@ const styles = StyleSheet.create({
     color: "#0B1F33",
     fontSize: 28,
     lineHeight: 30,
-    fontWeight: "600",
+    fontWeight: "400",
   },
   addProductHeading: { flexDirection: "row", alignItems: "flex-start" },
   closeAddProduct: {
@@ -2719,7 +2885,7 @@ const styles = StyleSheet.create({
   storeStatusDotOnline: { backgroundColor: "#16834A" },
   storeStatusDotOffline: { backgroundColor: "#C62828" },
   storeStatusCopy: { flex: 1 },
-  storeStatusTitle: { color: "#0B1F33", fontWeight: "800", fontSize: 13 },
+  storeStatusTitle: { color: "#0B1F33", fontWeight: "700", fontSize: 13 },
   storeStatusDescription: { color: "#69798A", fontSize: 11, marginTop: 3 },
   storeStatusAction: {
     backgroundColor: "#FCE8E6",
@@ -2728,22 +2894,21 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   storeStatusActionOffline: { backgroundColor: "#E7F5EC" },
-  storeStatusActionText: { color: "#173B5B", fontSize: 11, fontWeight: "800" },
+  storeStatusActionText: { color: "#173B5B", fontSize: 11, fontWeight: "700" },
   sectionHeading: { marginBottom: 12 },
-  sectionTitle: { color: "#0B1F33", fontSize: 18, fontWeight: "800" },
+  sectionTitle: { color: "#0B1F33", fontSize: 18, fontWeight: "700" },
   muted: { color: "#69798A", fontSize: 12, lineHeight: 18, marginTop: 3 },
   statsRow: { flexDirection: "row", gap: 10, marginBottom: 12 },
   metric: { flex: 1, marginBottom: 0, padding: 14 },
   metricLabel: {
     color: "#69798A",
     fontSize: 9,
-    letterSpacing: 1,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   metricValue: {
     color: "#0B1F33",
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 8,
   },
   rowPanel: {
@@ -2769,11 +2934,11 @@ const styles = StyleSheet.create({
   reportActivityAmount: {
     color: "#9A741E",
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "700",
     flexShrink: 0,
     marginTop: 1,
   },
-  orderId: { color: "#9A741E", fontSize: 12, fontWeight: "800" },
+  orderId: { color: "#9A741E", fontSize: 12, fontWeight: "700" },
   orderItem: {
     color: "#0B1F33",
     fontSize: 14,
@@ -2790,7 +2955,7 @@ const styles = StyleSheet.create({
   statusText: {
     color: "#80651F",
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
   },
   statusModalBackdrop: {
@@ -2815,7 +2980,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 14,
   },
-  statusModalTitle: { color: "#173B5B", fontSize: 19, fontWeight: "900" },
+  statusModalTitle: { color: "#173B5B", fontSize: 19, fontWeight: "700" },
   statusModalSubtitle: { color: "#69798A", fontSize: 12, marginTop: 4 },
   statusModalClose: {
     color: "#173B5B",
@@ -2826,8 +2991,7 @@ const styles = StyleSheet.create({
   statusModalLabel: {
     color: "#69798A",
     fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 0.9,
+    fontWeight: "700",
     marginTop: 8,
     marginBottom: 7,
   },
@@ -2845,7 +3009,7 @@ const styles = StyleSheet.create({
   },
   statusOptionActive: { backgroundColor: "#F8F3E5", borderColor: "#D9B45B" },
   statusOptionText: { color: "#0B1F33", fontSize: 13, fontWeight: "700" },
-  statusOptionArrow: { color: "#80651F", fontSize: 20, fontWeight: "800" },
+  statusOptionArrow: { color: "#80651F", fontSize: 20, fontWeight: "700" },
   statusCustomInput: {
     minHeight: 44,
     borderColor: "#DCE2E7",
@@ -2864,7 +3028,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   statusCustomButtonDisabled: { opacity: 0.5 },
-  statusCustomButtonText: { color: "#0B1F33", fontSize: 12, fontWeight: "900" },
+  statusCustomButtonText: { color: "#0B1F33", fontSize: 12, fontWeight: "700" },
   quickActions: { flexDirection: "row", gap: 10, marginBottom: 12 },
   action: {
     alignItems: "center",
@@ -2874,7 +3038,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     marginTop: 8,
   },
-  actionText: { color: "#0B1F33", fontSize: 12, fontWeight: "800" },
+  actionText: { color: "#0B1F33", fontSize: 12, fontWeight: "700" },
   secondaryAction: {
     backgroundColor: "#F8F7F2",
     borderWidth: 1,
@@ -2920,20 +3084,6 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     backgroundColor: "#FFFFFF",
   },
-  studentImageBarMask: {
-    position: "absolute",
-    left: "12%",
-    bottom: 30,
-    width: "26%",
-    height: 20,
-    borderRadius: 999,
-    backgroundColor: "#FFFFFF",
-  },
-  studentImageBarMaskCompact: {
-    left: "37%",
-    top: 185,
-    bottom: undefined,
-  },
   studentProductInfo: {
     flex: 1,
     minHeight: 0,
@@ -2947,25 +3097,24 @@ const styles = StyleSheet.create({
   productModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(6,21,37,0.62)" },
   productModalCard: { width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 30 },
   productModalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  productModalTitle: { color: "#173B5B", fontSize: 18, fontWeight: "900" },
+  productModalTitle: { color: "#173B5B", fontSize: 18, fontWeight: "700" },
   productModalClose: { color: "#69798A", fontSize: 28, lineHeight: 30, paddingHorizontal: 5 },
   productModalImage: { width: "100%", height: 150, backgroundColor: "#FFFFFF", marginTop: 8 },
-  productModalCategory: { color: "#80651F", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginTop: 10, textTransform: "uppercase" },
-  productModalName: { color: "#0B1F33", fontSize: 22, fontWeight: "900", marginTop: 4 },
-  productModalPrice: { color: "#80651F", fontSize: 18, fontWeight: "900", marginTop: 5 },
+  productModalCategory: { color: "#80651F", fontSize: 10, fontWeight: "700", marginTop: 10, textTransform: "uppercase" },
+  productModalName: { color: "#0B1F33", fontSize: 22, fontWeight: "700", marginTop: 4 },
+  productModalPrice: { color: "#80651F", fontSize: 18, fontWeight: "700", marginTop: 5 },
   productModalDescription: { color: "#465565", fontSize: 13, lineHeight: 19, marginTop: 8 },
-  productModalLabel: { color: "#69798A", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginTop: 16, marginBottom: 8 },
+  productModalLabel: { color: "#69798A", fontSize: 10, fontWeight: "700", marginTop: 16, marginBottom: 8 },
   productSizeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   productSizeOption: { minWidth: 48, height: 42, paddingHorizontal: 13, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D8D2C5", borderRadius: 10, backgroundColor: "#FFFFFF" },
   productSizeOptionSelected: { backgroundColor: "#173B5B", borderColor: "#173B5B" },
-  productSizeText: { color: "#0B1F33", fontSize: 13, fontWeight: "800" },
+  productSizeText: { color: "#0B1F33", fontSize: 13, fontWeight: "700" },
   productSizeTextSelected: { color: "#FFFFFF" },
   productModalAdd: { alignItems: "center", backgroundColor: "#D9B45B", borderRadius: 12, paddingVertical: 14, marginTop: 20 },
-  productModalAddText: { color: "#0B1F33", fontSize: 14, fontWeight: "900" },
+  productModalAddText: { color: "#0B1F33", fontSize: 14, fontWeight: "700" },
   studentProductDescription: {
     color: "#303640",
     fontSize: 12,
-    fontStyle: "italic",
     lineHeight: 17,
     marginTop: 7,
   },
@@ -2978,7 +3127,7 @@ const styles = StyleSheet.create({
   studentProductPrice: {
     color: "#0B1F33",
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "700",
     marginTop: 10,
   },
   studentPurchaseActions: {
@@ -2995,14 +3144,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingVertical: 11,
   },
-  studentAddToCartText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  studentAddToCartText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
   studentBuyNow: {
     alignItems: "center",
     backgroundColor: "#D9B45B",
     borderRadius: 999,
     paddingVertical: 11,
   },
-  studentBuyNowText: { color: "#0B1F33", fontSize: 13, fontWeight: "800" },
+  studentBuyNowText: { color: "#0B1F33", fontSize: 13, fontWeight: "700" },
   studentOrderCard: {
     borderRadius: 15,
     borderColor: "#E7E2D6",
@@ -3020,12 +3169,11 @@ const styles = StyleSheet.create({
     color: "#758393",
     textTransform: "uppercase",
     fontSize: 9,
-    letterSpacing: 0.7,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   productName: {
     color: "#0B1F33",
-    fontWeight: "800",
+    fontWeight: "700",
     fontSize: 13,
     minHeight: 34,
     marginTop: 4,
@@ -3033,12 +3181,12 @@ const styles = StyleSheet.create({
   detailsLink: {
     color: "#9A741E",
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 7,
   },
   editName: {
     color: "#0B1F33",
-    fontWeight: "800",
+    fontWeight: "700",
     fontSize: 13,
     borderBottomWidth: 1,
     borderColor: "#D8D2C5",
@@ -3048,7 +3196,7 @@ const styles = StyleSheet.create({
   },
   editPrice: {
     color: "#9A741E",
-    fontWeight: "800",
+    fontWeight: "700",
     fontSize: 14,
     borderBottomWidth: 1,
     borderColor: "#D8D2C5",
@@ -3085,7 +3233,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 8,
   },
-  inventorySize: { color: "#33465A", fontSize: 12, fontWeight: "800", width: 36 },
+  inventorySize: { color: "#33465A", fontSize: 12, fontWeight: "700", width: 36 },
   inventoryInput: {
     backgroundColor: "#F8F7F2",
     borderColor: "#D8D2C5",
@@ -3102,7 +3250,7 @@ const styles = StyleSheet.create({
   stockDotHigh: { backgroundColor: "#00B96B" },
   stockDotLow: { backgroundColor: "#FF8A45" },
   stockDotOut: { backgroundColor: "#FF3636" },
-  inventoryStatusText: { fontSize: 11, fontStyle: "italic", fontWeight: "600" },
+  inventoryStatusText: { fontSize: 11, fontWeight: "400" },
   stockTextHigh: { color: "#16804E" },
   stockTextLow: { color: "#D66B28" },
   stockTextOut: { color: "#D52E2E" },
@@ -3135,30 +3283,41 @@ const styles = StyleSheet.create({
   },
   switchRow: { flexDirection: "row", gap: 8, marginBottom: 12 },
   switch: {
+    flex: 1,
+    alignItems: "center",
     borderRadius: 99,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#E1E4E7",
-    paddingHorizontal: 14,
+    paddingHorizontal: 4,
     paddingVertical: 9,
   },
   switchActive: { backgroundColor: "#D9B45B" },
   switchText: { color: "#536476", fontWeight: "700", fontSize: 12 },
   switchTextActive: { color: "#0B1F33" },
+  exportReportButton: {
+    alignItems: "center",
+    backgroundColor: "#173B5B",
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  exportReportButtonDisabled: { opacity: 0.6 },
+  exportReportButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   reportLabel: {
     color: "#69798A",
-    fontWeight: "800",
+    fontWeight: "700",
     fontSize: 10,
-    letterSpacing: 1,
   },
   reportValue: {
     color: "#0B1F33",
     fontSize: 30,
-    fontWeight: "900",
+    fontWeight: "700",
     marginTop: 6,
   },
   divider: { height: 1, backgroundColor: "#E8E5DD", marginVertical: 16 },
-  statValue: { color: "#0B1F33", fontSize: 20, fontWeight: "800" },
+  statValue: { color: "#0B1F33", fontSize: 20, fontWeight: "700" },
   timeRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 8 },
   timeChip: {
     borderWidth: 1,
@@ -3196,7 +3355,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { color: "#80651F", fontWeight: "800" },
+  avatarText: { color: "#80651F", fontWeight: "700" },
   rolePill: {
     color: "#80651F",
     backgroundColor: "#F8F3E5",
@@ -3205,6 +3364,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "700",
   },
 });
